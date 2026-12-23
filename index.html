@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#12443a">
+<title>Chore Pay</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app"><p class="loading">Opening Chore Pay…</p></div>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<dialog id="party" aria-labelledby="party-title"></dialog>
+<div id="print"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Chore Pay needs JavaScript turned on.</noscript>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
