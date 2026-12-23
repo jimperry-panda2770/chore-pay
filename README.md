@@ -33,15 +33,18 @@ Allow about 20 minutes, on a computer. Your children don't need Google accounts.
 ## 4. Set up the phones
 
 1. Open the app's address in Chrome on your phone and sign in.
-2. Go to **Set up**, edit the imported child's name if you like, and set a 6-digit code. Add any other children.
+2. The setup wizard walks you through work, rates, children and reminders. If you imported history, go to **Set up**, edit the imported child's name if you like, and set a 6-digit code.
 3. On each phone, open the address in Chrome, then choose **menu > Add to Home screen > Install**. Sign in once; it lasts 180 days.
 
-## Already set up the first version?
+## Updating to version 5
 
-1. In Apps Script, replace everything in `Code.gs` and `History` with the new files, and save.
-2. Reload the Google Sheet. Run **Set up the sheet**, then **Import time card history**. Neither one changes what you've already entered. The import adds only what's missing.
-3. Choose **Deploy > Manage deployments > Edit > New version > Deploy**. The address stays the same.
-4. Upload `app.js`, `styles.css` and `sw.js` to GitHub. **Don't replace your `config.js`**; it holds your address.
+1. On GitHub, upload `app.js`, `styles.css`, `sw.js` and `README.md` to your `chore-pay` repository, replacing the old ones.
+2. **Don't replace `config.js`.** It holds your address.
+3. On each phone, open the app and tap **Update now** when the yellow bar appears.
+
+The Google script does not change in this version.
+
+New in version 5: a quick walkthrough for children and for you, a setup wizard, dark mode that follows the phone, and better layouts for large text.
 
 ## How it works
 

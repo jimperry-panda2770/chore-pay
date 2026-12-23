@@ -1,5 +1,5 @@
 // Change this number whenever any website file changes. It is what tells phones there is an update.
-const VERSION = 4;
+const VERSION = 5;
 const CACHE = 'chore-pay-v' + VERSION;
 // The app's own files are kept on the phone so it opens fast. Pay data is never stored here.
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
