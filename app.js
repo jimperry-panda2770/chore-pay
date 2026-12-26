@@ -1,7 +1,7 @@
 'use strict';
 (() => {
 const VERSION = self.APP.version; // set in version.js
-const SCRIPT = 7; // the oldest Code.gs version this app works with
+const SCRIPT = 8; // the oldest Code.gs version this app works with
 const URL_ = window.CHORE_PAY_URL || '';
 const KEY = 'chorepay.token', QUIET = 'chorepay.quiet', LAST = 'chorepay.version';
 const REST = 30; // days without opening the app before it asks people to sign in again
@@ -48,6 +48,23 @@ function rateFor(workId, personId, date) {
   return best;
 }
 
+/* ---------- Steps, checked off as the work is done ---------- */
+// Checks go onto the phone right away, then to the family's records a moment later, so a lost signal doesn't lose them.
+const CHECKS = 'chorepay.checks', canStep = () => (S?.version || 0) >= 8;
+let checks = {}, checkTimer = 0; try { checks = JSON.parse(store.get(CHECKS)) || {}; } catch { /* damaged */ }
+const keepChecks = () => store.set(CHECKS, Object.keys(checks).length ? JSON.stringify(checks) : null);
+const workSteps = id => by(S.work, id)?.steps || [];
+const stepsOf = e => { const l = e.steps?.length ? e.steps : e.status === 'Assigned' ? Steps.fresh(workSteps(e.workId)) : []; return checks[e.id] && !S.me.admin ? Steps.tick(l, checks[e.id]) : l; };
+function checkOff(id, ticked) { checks[id] = ticked; keepChecks(); clearTimeout(checkTimer); checkTimer = setTimeout(sendChecks, 1200); }
+async function sendChecks() {
+  clearTimeout(checkTimer); if (!S || S.me.admin || busy) return;
+  for (const [id, ticked] of Object.entries(checks)) {
+    const e = by(S.entries, id), at = loadedAt; if (!e || (e.status !== 'Assigned' && e.status !== 'Question')) { delete checks[id]; keepChecks(); continue; }
+    try { const d = await send('saveSteps', { id, ticked }); if (checks[id] === ticked) { delete checks[id]; keepChecks(); } if (!busy && loadedAt === at) { S = d; loadedAt = Date.now(); if (!sheet.open && !party.open) draw(true); } }
+    catch { return; } // tried again after the next check, or when the app is opened
+  }
+}
+
 /* ---------- Talking to the family Google Sheet ---------- */
 async function send(action, body = {}) {
   let r;
@@ -89,10 +106,10 @@ async function change(action, body, done, errorAt) {
 }
 async function refresh(quiet) {
   if (busy || !token) return;
-  try { S = await send('load'); loadedAt = Date.now(); if (!sheet.open && !party.open) { draw(true); celebrateNew(); welcome(); } if (!quiet) toast('Up to date.'); }
+  try { S = await send('load'); loadedAt = Date.now(); if (!sheet.open && !party.open) { draw(true); celebrateNew(); welcome(); } sendChecks(); if (!quiet) toast('Up to date.'); }
   catch (e) { if (!S && token) app.innerHTML = `<div class="signin">${pig('')}<h1>Can't open right now</h1><p class="error" role="alert">${esc(e.message)}</p><div class="row"><button class="btn main" data-do="retry">Try again</button></div></div>`; else toast(e.message); }
 }
-function signOut() { GoogleIn.forget(); self.ROLE = ''; token = null; S = null; F = {}; report = null; month = ''; store.set(KEY, null); if (sheet.open) sheet.close(); if (party.open) party.close(); drawSignIn(); }
+function signOut() { clearTimeout(checkTimer); checks = {}; keepChecks(); GoogleIn.forget(); self.ROLE = ''; token = null; S = null; F = {}; report = null; month = ''; store.set(KEY, null); if (sheet.open) sheet.close(); if (party.open) party.close(); drawSignIn(); }
 
 /* ---------- Piggy bank drawing ---------- */
 function pig(text) {
@@ -224,7 +241,7 @@ const SCREENS = {
     <h2>Children</h2>${S.people.length ? `<ul class="ledger">${S.people.map(p => `<li data-name="${esc(p.name)}"><div class="line"><span><b>${esc(p.name)}</b><br><span class="small soft">${!p.active ? 'Turned off' : waysIn(p)}</span></span><button class="btn" data-do="person" data-id="${esc(p.id)}">Edit</button></div></li>`).join('')}</ul>` : '<p class="empty">No children added yet.</p>'}
     <button class="btn main" data-do="person">Add a child</button>
     <h2>Your sign-in</h2><ul class="ledger"><li data-name="Your sign-in"><div class="line"><span><b>${esc(S.me.email || 'No Google address yet')}</b><br><span class="small soft">${S.me.codes === false ? 'Google only' : S.me.email ? S.me.google ? 'Google or your passcode' : 'Your passcode. Google not used yet' : 'Your passcode'}</span></span><button class="btn" data-do="mysignin">Edit</button></div></li></ul>
-    <h2>Work and rates</h2><ul class="ledger">${S.work.map(w => `<li data-name="${esc(w.name)}"><div class="line"><span><b>${esc(w.name)}</b><br><span class="small soft">${!w.active ? 'Turned off' : now(w) ? rateText(now(w)) + (now(w).unit === 'hour' ? ', ' + hoursText(w.hours) + ' each time' : '') : 'No rate yet today'}</span></span><button class="btn" data-do="work" data-id="${esc(w.id)}">Edit</button></div></li>`).join('')}</ul>
+    <h2>Work and rates</h2><ul class="ledger">${S.work.map(w => `<li data-name="${esc(w.name)}"><div class="line"><span><b>${esc(w.name)}</b><br><span class="small soft">${!w.active ? 'Turned off' : (now(w) ? rateText(now(w)) + (now(w).unit === 'hour' ? ', ' + hoursText(w.hours) + ' each time' : '') : 'No rate yet today') + (w.steps?.length ? ', ' + w.steps.length + (w.steps.length === 1 ? ' step' : ' steps') : '')}</span></span><button class="btn" data-do="work" data-id="${esc(w.id)}">Edit</button></div></li>`).join('')}</ul>
     <button class="btn main" data-do="work">Add a kind of work</button>
     <h2>Reminder to review and pay</h2><form id="remind"><div class="two"><div><label for="w">Every how many weeks</label><input id="w" name="weeks" type="number" inputmode="numeric" min="1" max="26" value="${S.reminder.weeks}" required></div>
     <div><label for="n">Next reminder</label><input id="n" name="next" type="date" value="${esc(S.reminder.next)}" required></div></div>
@@ -377,15 +394,15 @@ function daySheet(d) {
 }
 const HELP = {
   signin: ['Signing in', ['Tap <b>Sign in with Google</b> and choose your own account. It works once your parent has added your Google address.', 'If Google says a parent needs to approve, ask yours. That happens with accounts a parent manages.', 'To use a code instead, type your name the way it was set up in the app, then your code. Capital letters in your name don\'t matter.', 'Children use a 6-digit code. If you forgot yours, ask your parent to set a new one.', 'After 5 wrong tries you have to wait 15 minutes, or longer if it keeps happening.', 'You stay signed in on this phone. If you don\'t open the app for 30 days, it asks you to sign in again.']],
-  home: ['Home', ['The piggy bank shows money that is approved but not paid to you yet.', '<b>Assigned to you</b> shows work your parent planned. Tap <b>I did it</b> when it\'s done.', '<b>Add again for today</b> logs the same work with one tap.', '<b>Saving for</b> tracks something you want to buy. You type in how much you\'ve saved. Payments don\'t change it by themselves.']],
+  home: ['Home', ['The piggy bank shows money that is approved but not paid to you yet.', '<b>Assigned to you</b> shows work your parent planned. Tap <b>I did it</b> when it\'s done.', '<b>Steps</b> shows what the work needs. Check off each one as you go. Your checks are saved, so you can stop and come back.', 'You can tap <b>I did it</b> even if some steps aren\'t checked. Your parent sees which ones.', '<b>Please do this again</b> marks a step your parent wants redone.', '<b>Add again for today</b> logs the same work with one tap.', '<b>Saving for</b> tracks something you want to buy. You type in how much you\'ve saved. Payments don\'t change it by themselves.']],
   add: ['Add work', ['Pick what you did and the date, then tap <b>Add work</b>. The pay is worked out for you.', 'The hours are already set. If yours were different, say so in the note.', 'You can\'t add work for a day that hasn\'t happened yet.']],
   get calendar() { return ['Calendar', S.me.admin ? ['Each day shows the child\'s name. The color and symbol show the progress, and the list under the month explains them.', 'Tap a day for details, or to assign work with the date filled in.', '<b>Assign work</b> can cover several children and repeat daily, weekly or every 2 weeks.', 'To move a session, tap its day, then <b>Edit</b>, and change the date. <b>Remove</b> can take away one date or all later ones too.', '<b>Mark done</b> approves the work yourself, with no review step.', '<b>List</b> shows the month as a list. A <b>$</b> marks a day you paid.'] : ['Each day shows your work. The color and symbol show the progress, and the list under the month explains them.', 'Tap a day for details, or to add work for that day.', '<b>List</b> shows the month as a list. A <b>$</b> marks a day you were paid.']]; },
   work: ['My work', ['<b>Waiting for review</b>: your parent hasn\'t looked at it yet. You can still change it.', '<b>Needs your answer</b>: your parent asked a question. Tap <b>Answer</b>.', '<b>Approved</b>: you will be paid for it. <b>Not approved</b>: you won\'t, and the note says why.', '<b>Past due</b>: the day has gone by. Mark it done if you did it. If not, tell your parent.', 'Total earned counts everything except assigned work and work that was not approved.']],
   paid: ['Payments', ['Each payment shows the date, how you were paid and how much.', 'Tap <b>What did you do with it?</b> to say you deposited it or kept it as cash.', 'Tap <b>See details</b> for the list of work it paid for.']],
-  review: ['Review', ['<b>Approve</b> adds the pay to what you owe and locks in the rate. <b>Approve all</b> does every waiting entry at once.', '<b>Ask a question</b> sends the entry back to your child. It returns here when they answer.', '<b>Deny</b> needs a short reason, which your child sees.', 'Changed your mind? Use <b>Review again</b> any time before you pay.']],
+  review: ['Review', ['<b>Approve</b> adds the pay to what you owe and locks in the rate. <b>Approve all</b> does every waiting entry at once.', 'If the work has steps, tap the line about them to see what was checked. Steps that were missed are listed below it.', '<b>Ask a question</b> sends the entry back to your child, with a question or with the steps to do again. It returns here when they answer.', '<b>Deny</b> needs a short reason, which your child sees.', 'Changed your mind? Use <b>Review again</b> any time before you pay.']],
   pay: ['Pay', ['Paying always covers the full approved balance. Work still in review is left out.', 'The app only records the payment. You still hand over the cash or check.', '<b>Undo payment</b> puts the work back to approved and unpaid.']],
   reports: ['Reports', ['Pick a child, kind of work, progress or dates. The report changes right away.', '<b>Print or save as PDF</b> opens your phone\'s print screen. Choose Save as PDF there.', 'Totals include approved and paid work only.']],
-  setup: ['Set up', ['<b>Children</b>: changing a name also updates it on all of that child\'s rows in the Google Sheet. They sign in with the new name.', 'Add a child\'s <b>Google address</b> to let them sign in with Google. Only people you list can get in.', 'Codes keep working until you untick <b>Can sign in with a code</b>. That signs the child out, and they use Google from then on.', 'Setting a new code, or changing the Google address, signs that child out on every phone.', '<b>Your sign-in</b> has your own Google address. Your passcode stays on until Google has worked once.', '<b>Rates</b> have a start date. Work you already approved keeps its old rate.', '<b>Hours each time</b> is what children get for hourly work. Only you can change it.', 'The <b>reminder</b> shows on Review and Pay. Turn on email to get it when the app is closed.']],
+  setup: ['Set up', ['<b>Children</b>: changing a name also updates it on all of that child\'s rows in the Google Sheet. They sign in with the new name.', 'Add a child\'s <b>Google address</b> to let them sign in with Google. Only people you list can get in.', 'Codes keep working until you untick <b>Can sign in with a code</b>. That signs the child out, and they use Google from then on.', 'Setting a new code, or changing the Google address, signs that child out on every phone.', '<b>Your sign-in</b> has your own Google address. Your passcode stays on until Google has worked once.', '<b>Rates</b> have a start date. Work you already approved keeps its old rate.', '<b>Steps</b>: tap <b>Edit</b> beside a kind of work, then <b>Steps</b>. Type your own, or tap <b>Suggest steps</b> and change what you like. Arrows move a step. The suggestions are built into the app, so nothing is looked up online.', 'New steps apply to work that hasn\'t been started. Work already sent in keeps its own.', '<b>Hours each time</b> is what children get for hourly work. Only you can change it.', 'The <b>reminder</b> shows on Review and Pay. Turn on email to get it when the app is closed.']],
   get ideas() { return ['App requests', S.me.admin ? ['New requests from the children show at the top of Review and count in its red number.', 'Tap <b>Answer</b> to mark one Planned, Done or Not now, with a note. The child sees your answer the next time they open the app.', 'The speech bubble at the top is for your own ideas and star rating.'] : ['Tap the speech bubble at the top to share an idea or report something that isn\'t working. You can give the app 1 to 5 stars too.', 'Only you and your parent can see your requests here. A copy without your name helps improve the app.', 'When your parent answers, a yellow box shows on Home.', '<b>More</b>, then <b>App requests</b>, has all of them. You can remove one until it has an answer.']]; },
   privacy: ['Privacy', ['Names, work and payments are kept in your family\'s own private records. Only your parent and you can see yours.', 'If you sign in with Google, the app uses only your email address, to check that you\'re on the list. It can\'t see your mail, files or contacts.', 'This phone keeps your sign-in, your theme and your star rating.', 'Feedback sends your stars, your comment and the app\'s version. It never sends your name or email. Leave out names and pay amounts.', 'There are no ads or tracking, and the app never connects to a bank.']],
   app: ['Using the app', ['The search box finds work or payments by child, kind of work, date or note.', 'Tap <b>Filter</b> to narrow a list or the calendar. The line below it says how many match. Filters clear when you leave the screen.', 'When there is a new version, a message at the top shows your version, the new one and the main change. Tap <b>Update now</b>, or <b>Later</b> to wait.', '<b>More</b>, then <b>What\'s new</b>, lists every past update.', 'If something looks out of date, tap <b>More</b>, then <b>Refresh</b>.', '<b>More</b>, then <b>Appearance</b>, has six color themes, including Fantastic, light and dark, four text sizes and high contrast. The colors for approved, waiting and paid never change.', 'The letter A with sound waves reads the screen aloud with your phone\'s own voice. It only reads when you tap it.', 'The app needs an internet connection to load or save work.']]
@@ -393,7 +410,7 @@ const HELP = {
 const payFor = (w, date = S.today) => { const r = rateFor(w.id, S.me.id, date); return r.unit === 'hour' ? Math.round(r.rate * w.hours) : r.rate; };
 const nameOf = e => (S.me.admin ? kid(e.personId) + ', ' : '') + e.work + ', ' + day(e.date);
 const tagOf = e => `<p class="tag ${late(e) ? 'Late' : e.status}">${late(e) ? 'Past due' : label(e.status)}</p>`;
-const todoList = list => `<ul class="ledger">${list.map(e => `<li data-name="${esc(nameOf(e))}"><div class="line"><b>${esc(e.work)}</b><b>${cash(e.pay)}</b></div><p class="small soft">${e.date === S.today ? 'Today' : day(e.date)}, ${amount(e).toLowerCase()}</p>${tagOf(e)}${noteLine(e.reviewNote, 'from-admin')}<div class="row"><button class="btn main" data-do="done" data-id="${esc(e.id)}">I did it</button></div></li>`).join('')}</ul>`;
+const todoList = list => `<ul class="ledger">${list.map(e => `<li data-name="${esc(nameOf(e))}"><div class="line"><b>${esc(e.work)}</b><b>${cash(e.pay)}</b></div><p class="small soft">${e.date === S.today ? 'Today' : day(e.date)}, ${amount(e).toLowerCase()}</p>${tagOf(e)}${noteLine(e.reviewNote, 'from-admin')}<div class="row"><button class="btn main" data-do="done" data-id="${esc(e.id)}">I did it</button>${stepsOf(e).length ? `<button class="btn" data-do="steps" data-id="${esc(e.id)}">Steps: ${Steps.brief(stepsOf(e))}</button>` : ''}</div></li>`).join('')}</ul>`;
 const goalList = list => list.length ? `<ul class="ledger">${list.map(g => `<li data-name="${esc(g.name)}"><div class="line"><b>${esc(g.name)}</b><span class="money">${money(g.saved)} of ${money(g.target)}</span></div><progress max="${g.target}" value="${Math.min(g.saved, g.target)}" aria-label="Saved for ${esc(g.name)}"></progress><p class="small">${g.saved >= g.target ? '<b>You did it! You have enough.</b>' : money(g.target - g.saved) + ' to go'}</p><div class="row"><button class="btn" data-do="goal" data-id="${esc(g.id)}">Update</button></div></li>`).join('')}</ul>` : '<p class="empty">Pick something you want to save for and watch the bar fill up.</p>';
 const owedTo = id => sum(S.entries.filter(e => e.personId === id && e.status === 'Approved'));
 
@@ -406,11 +423,11 @@ function ledger(list, run, edit = run) {
   if (!list.length) return '<p class="empty">No work here yet. Tap Add work to log your first one.</p>';
   return `<ul class="ledger">${list.map(e => `<li data-name="${esc(nameOf(e))}"><div class="line"><b>${esc(e.work)}</b><b>${cash(e.pay)}</b></div>
     <div class="line small soft"><span>${day(e.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}, ${amount(e).toLowerCase()}</span>${run ? `<span>Total ${cash(run[e.id])}</span>` : ''}</div>
-    ${tagOf(e)}${noteLine(e.note)}${noteLine(e.reviewNote, 'from-admin')}
+    ${tagOf(e)}${Steps.show(stepsOf(e))}${noteLine(e.note)}${noteLine(e.reviewNote, 'from-admin')}
     ${edit && (e.status === 'Pending' || e.status === 'Question') ? `<div class="row"><button class="btn ${e.status === 'Question' ? 'main' : ''}" data-do="edit" data-id="${esc(e.id)}">${e.status === 'Question' ? 'Answer' : 'Change'}</button></div>` : ''}</li>`).join('')}</ul>`;
 }
 const reviewItem = (e, buttons, tag) => `<li data-name="${esc(nameOf(e))}"><div class="line"><h3>${esc(kid(e.personId))}: ${esc(e.work)}</h3><b>${cash(e.pay)}</b></div><p class="small soft">${day(e.date)}, ${amount(e).toLowerCase()}</p>
-  ${e.status === 'Pending' && !tag ? '' : tagOf(e)}${noteLine(e.note)}${e.reviewNote ? `<p class="note small from-admin">You wrote: ${esc(e.reviewNote)}</p>` : ''}<div class="row">${buttons}</div></li>`;
+  ${e.status === 'Pending' && !tag ? '' : tagOf(e)}${Steps.show(stepsOf(e))}${noteLine(e.note)}${e.reviewNote ? `<p class="note small from-admin">You wrote: ${esc(e.reviewNote)}</p>` : ''}<div class="row">${buttons}</div></li>`;
 
 /* ---------- Forms ---------- */
 const hoursText = h => h + (h === 1 ? ' hour' : ' hours');
@@ -422,9 +439,10 @@ function entryForm(e, forKid) {
   return `<form id="entry" data-id="${esc(e?.id || newId('E'))}" data-edit="${e ? 1 : ''}">
   ${forKid ? `<div><label for="f-p">Child</label><select id="f-p" name="personId">${S.people.filter(p => p.active).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>` : ''}
   <fieldset><legend>What did you do?</legend><div class="choices">${works.map(w => `<label><input type="radio" name="workId" value="${esc(w.id)}" required ${e?.workId === w.id ? 'checked' : ''}>${esc(w.name)}${hoursOf(w, e) ? `<span class="hint">${hoursText(hoursOf(w, e))}</span>` : ''}</label>`).join('')}</div></fieldset>
+  <div id="f-steps" hidden></div>
   <div><label for="f-d">Date</label><input id="f-d" type="date" name="date" ${planned ? '' : `max="${S.today}"`} value="${e?.date || addDate || S.today}" required></div>
   ${S.me.admin ? `<div id="f-hours" ${e && e.unit === 'hour' ? '' : 'hidden'}><label for="f-h">Hours <span class="hint">Half an hour is 0.5</span></label><input id="f-h" type="number" inputmode="decimal" name="hours" min="0.25" max="24" step="0.25" value="${e?.hours ?? 1}"></div>` : ''}
-  <div><label for="f-n">${e?.status === 'Question' && !S.me.admin ? 'Your answer' : 'Note <span class="hint">You can leave this blank</span>'}</label><textarea id="f-n" name="note" maxlength="300">${esc((planned ? e.reviewNote : e?.note) || '')}</textarea></div>
+  <div><label for="f-n">${e?.status === 'Question' && !S.me.admin ? 'Your answer' + (stepsOf(e).some(s => s.again) ? ' <span class="hint">You can leave this blank</span>' : '') : 'Note <span class="hint">You can leave this blank</span>'}</label><textarea id="f-n" name="note" maxlength="300">${esc((planned ? e.reviewNote : e?.note) || '')}</textarea></div>
   <p class="pays" aria-live="polite">Pick the work to see the pay.</p><p class="error" role="alert"></p>
   <button class="btn main big" type="submit">${e ? (e.status === 'Question' && !S.me.admin ? 'Send answer' : 'Save changes') : 'Add work'}</button>
   ${e && !planned ? `<button class="btn danger" type="button" data-do="withdraw" data-id="${esc(e.id)}">${fixed ? 'I haven\'t done it yet' : 'Remove this entry'}</button>` : ''}</form>`;
@@ -432,6 +450,8 @@ function entryForm(e, forKid) {
 function price(form) {
   const f = new FormData(form), out = form.querySelector('.pays'), hrs = form.querySelector('#f-hours');
   const editing = form.dataset.edit && by(S.entries, form.dataset.id), who = f.get('personId') || editing?.personId || S.me.id;
+  const sb = form.querySelector('#f-steps'), wid = f.get('workId');
+  if (sb && !S.me.admin && wid && sb.dataset.work !== wid) { sb.dataset.work = wid; sb.innerHTML = Steps.boxes(editing?.workId === wid ? stepsOf(editing) : Steps.fresh(workSteps(wid))); sb.hidden = !sb.innerHTML; }
   if (!f.get('workId') || !f.get('date')) return;
   const r = rateFor(f.get('workId'), who, f.get('date'));
   const w = by(S.work, f.get('workId'));
@@ -455,15 +475,27 @@ function open(titleText, html, onSubmit) {
 const errorOf = form => form.querySelector('.error');
 const reviewSend = (e, status, note, done, at) => change('review', { id: e.id, updated: e.updated, status, note }, done, at);
 function noteSheet(e, status) {
-  const deny = status === 'Denied';
-  open(deny ? 'Deny this entry' : 'Ask a question', `<p>${esc(kid(e.personId))}: ${esc(e.work)}, ${day(e.date)}, ${money(e.pay)}</p><form><div><label for="q">${deny ? 'Why?' : 'What do you want to know?'}<span class="hint">They will see this</span></label><textarea id="q" name="note" maxlength="300" required></textarea></div>
-  <p class="error" role="alert"></p><button class="btn ${deny ? 'danger' : 'main'}" type="submit">${deny ? 'Deny' : 'Send question'}</button></form>`,
-  form => reviewSend(e, status, new FormData(form).get('note'), deny ? 'Denied.' : 'Question sent.', errorOf(form)));
+  const deny = status === 'Denied', list = deny ? [] : stepsOf(e);
+  open(deny ? 'Deny this entry' : list.length ? 'Send back' : 'Ask a question', `<p>${esc(kid(e.personId))}: ${esc(e.work)}, ${day(e.date)}, ${money(e.pay)}</p><form>${Steps.pick(list)}<div><label for="q">${deny ? 'Why?' : 'What do you want to know?'}<span class="hint">${list.length ? 'You can skip this if you picked a step' : 'They will see this'}</span></label><textarea id="q" name="note" maxlength="300" ${list.length ? '' : 'required'}></textarea></div>
+  <p class="error" role="alert"></p><button class="btn ${deny ? 'danger' : 'main'}" type="submit">${deny ? 'Deny' : list.length ? 'Send back' : 'Send question'}</button></form>`,
+  form => {
+    const f = new FormData(form), again = f.getAll('again'), note = f.get('note').trim() || (again.length ? Steps.AGAIN_NOTE : '');
+    if (!note) { errorOf(form).textContent = list.length ? 'Pick a step or write a question.' : 'Write a short note first.'; return; }
+    return change('review', { id: e.id, updated: e.updated, status, note, again }, deny ? 'Denied.' : list.length ? 'Sent back.' : 'Question sent.', errorOf(form));
+  });
+}
+function stepSheet(e) {
+  open(e.work, `<p class="soft">${e.date === S.today ? 'Today' : longDay(e.date)}</p>${noteLine(e.reviewNote, 'from-admin')}<form data-checks="${esc(e.id)}">${Steps.boxes(stepsOf(e))}</form><p class="small soft">Your checks are saved as you go.</p><button class="btn main big" type="button" data-do="done" data-id="${esc(e.id)}">I did it</button>`);
 }
 function doneSheet(e) {
-  open(S.me.admin ? 'Mark this done' : 'I did it', `<p>${S.me.admin ? esc(kid(e.personId)) + ': ' : ''}${esc(e.work)}, ${amount(e).toLowerCase()}, ${money(e.pay)}</p><form><div><label for="dd">Date it was done</label><input id="dd" type="date" name="date" max="${S.today}" value="${e.date < S.today ? e.date : S.today}" required></div>
+  const list = S.me.admin ? [] : stepsOf(e);
+  open(S.me.admin ? 'Mark this done' : 'I did it', `<p>${S.me.admin ? esc(kid(e.personId)) + ': ' : ''}${esc(e.work)}, ${amount(e).toLowerCase()}, ${money(e.pay)}</p><form ${list.length ? `data-checks="${esc(e.id)}"` : ''}>${Steps.boxes(list)}<div><label for="dd">Date it was done</label><input id="dd" type="date" name="date" max="${S.today}" value="${e.date < S.today ? e.date : S.today}" required></div>
   <div><label for="dnn">Note <span class="hint">You can leave this blank</span></label><textarea id="dnn" name="note" maxlength="300"></textarea></div><p class="error" role="alert"></p><button class="btn main big" type="submit">${S.me.admin ? 'Mark done and approve' : 'Send for review'}</button></form>`,
-  form => change('markDone', { id: e.id, updated: e.updated, ...Object.fromEntries(new FormData(form)) }, S.me.admin ? 'Done and approved.' : 'Sent for review.', errorOf(form)));
+  async form => {
+    clearTimeout(checkTimer); const f = new FormData(form), kept = checks[e.id];
+    const ok = await change('markDone', { id: e.id, updated: e.updated, date: f.get('date'), note: f.get('note'), ...(list.length ? { ticked: f.getAll('tick') } : {}) }, S.me.admin ? 'Done and approved.' : 'Sent for review.', errorOf(form));
+    if (ok) { delete checks[e.id]; keepChecks(); draw(true); } else if (kept) checkTimer = setTimeout(sendChecks, 1200);
+  });
 }
 const STEP = { once: 0, day: 1, week: 7, twoweeks: 14 };
 function assignSheet(on) {
@@ -502,9 +534,10 @@ function goalSheet(g) {
 }
 const againIds = {};
 function addAgain(w) {
-  const key = w.id + S.today, go = at => change('addEntry', { id: againIds[key] ||= newId('E'), workId: w.id, date: S.today, note: '' }, () => { delete againIds[key]; return `Added ${w.name} for today, ${money(payFor(w))}.`; }, at);
+  const key = w.id + S.today, go = (at, ticked) => change('addEntry', { id: againIds[key] ||= newId('E'), workId: w.id, date: S.today, note: '', ticked }, () => { delete againIds[key]; return `Added ${w.name} for today, ${money(payFor(w))}.`; }, at);
   const same = S.entries.find(e => e.workId === w.id && e.date === S.today && e.status !== 'Denied');
   if (same?.status === 'Assigned') return doneSheet(same);
+  if (w.steps?.length) return open(`${w.name}, today`, `<form>${same ? `<p>You already logged ${esc(w.name)} for today. This adds it again.</p>` : ''}${Steps.boxes(Steps.fresh(w.steps))}<p class="error" role="alert"></p><button class="btn main big" type="submit">I did it</button></form>`, form => go(errorOf(form), Steps.ticked(form)));
   if (same) return open(`Add ${w.name} again?`, `<form><p>You already logged ${esc(w.name)} for today.</p><p class="error" role="alert"></p><button class="btn main" type="submit">Yes, I did it twice</button></form>`, form => go(errorOf(form)));
   return go();
 }
@@ -541,14 +574,16 @@ const hoursField = h => `<label for="wh">Hours each time <span class="hint">Used
 function workSheet(w) {
   const rates = w ? S.rates.filter(r => r.workId === w.id).sort((a, b) => a.from < b.from ? 1 : -1) : [];
   open(w ? 'Edit ' + w.name : 'Add a kind of work', `<form id="wf"><div><label for="wn">Name</label><input id="wn" name="name" maxlength="40" value="${esc(w?.name)}" required></div>
+  ${canStep() ? Steps.editor(w?.steps || []) : ''}
   ${w ? `<label class="check"><input type="checkbox" name="active" ${w.active ? 'checked' : ''}><span>Children can choose this</span></label>${rates.some(r => r.unit === 'hour') ? `<div>${hoursField(w.hours)}</div>` : ''}` : rateFields() + `<div id="new-hours">${hoursField(1)}</div>`}<p class="error" role="alert"></p><button class="btn main" type="submit">${w ? 'Save changes' : 'Add work'}</button></form>
   ${w ? `<h2>Rates</h2><ul class="ledger">${rates.map(r => `<li data-name="${esc(rateText(r) + ' from ' + longDay(r.from))}"><div class="line"><span><b>${rateText(r)}</b><br><span class="small soft">${r.personId ? esc(kid(r.personId)) + ' only, from ' : 'Everyone, from '}${longDay(r.from)}</span></span><button class="link act" data-do="rmrate" data-id="${esc(r.id)}">Remove</button></div></li>`).join('')}</ul>
   <h2>Set a new rate</h2><p class="small soft">It applies to work done on or after the start date. Work you already approved keeps its old rate.</p><form id="rf2">${rateFields()}<div><label for="rp">For</label><select id="rp" name="personId"><option value="">Everyone</option>${S.people.map(p => `<option value="${esc(p.id)}">${esc(p.name)} only</option>`).join('')}</select></div><p class="error" role="alert"></p><button class="btn main" type="submit">Set new rate</button></form>` : ''}`,
   form => {
     const f = Object.fromEntries(new FormData(form)), rate = Math.round(Number(f.rate) * 100);
     if (form.id === 'rf2') return change('addRate', { ...f, workId: w.id, rate }, 'New rate saved.', errorOf(form));
-    return change('saveWork', w ? { id: w.id, name: f.name, active: !!f.active, hours: f.hours } : { ...f, rate }, 'Saved.', errorOf(form));
+    return change('saveWork', w ? { id: w.id, name: f.name, active: !!f.active, hours: f.hours, steps: Steps.read(form).join('\n') } : { ...f, step: undefined, steps: Steps.read(form).join('\n'), rate }, 'Saved.', errorOf(form));
   });
+  Steps.tidy(sheet);
 }
 const confirmSheet = (t, text, button, go) => open(t, `<form><p>${text}</p><p class="error" role="alert"></p><button class="btn danger" type="submit">${button}</button></form>`, form => go(errorOf(form)));
 
@@ -633,14 +668,14 @@ function dropCoins() {
 const TOUR = {
   child: [
     ['See what you\'ve earned', '<p>Chore Pay keeps track of your work so you always know how much you\'ve made.</p><ul class="tips"><li>Your pay is worked out for you.</li><li>You can see what\'s approved and what\'s been paid.</li><li>You can save up for something you want.</li></ul>'],
-    ['1. Add your work', '<p>Tap <b>Add work</b>, pick what you did and the date. If your parent planned work for you, tap <b>I did it</b> on Home when it\'s done.</p>'],
+    ['1. Add your work', '<p>Tap <b>Add work</b>, pick what you did and the date. If your parent planned work for you, tap <b>I did it</b> on Home when it\'s done.</p><p>Some work has <b>Steps</b>. Check off each one as you go.</p>'],
     ['2. Your parent checks it', '<p>Each entry has a color and a word that tell you where it is. If you see <b>Needs your answer</b>, open <b>My work</b> and tap <b>Answer</b>.</p>'],
     ['3. Get paid', '<p>Approved money waits in your piggy bank. When you\'re paid, open your payment and watch the coins drop in. <b>Payments</b> keeps the list.</p><p>Have an idea for the app? Tap the speech bubble at the top.</p>']
   ],
   admin: [
     ['No more adding up chore pay', '<p>Your children log their work, and you approve it and pay in one step.</p><ul class="tips"><li>Pay is worked out from the rates you set.</li><li>Everyone sees the same record, so there\'s nothing to argue about.</li><li>Children only see their own work and pay.</li></ul>'],
-    ['1. Review', '<p>New work waits on <b>Review</b>. Approve it, ask a question, or deny it with a reason. Ideas your children send about the app show up here too.</p>'],
-    ['2. Plan ahead', '<p>On <b>Calendar</b>, tap <b>Assign work</b> to give someone a job for today or later. It can repeat.</p>'],
+    ['1. Review', '<p>New work waits on <b>Review</b>. Approve it, ask a question, or deny it with a reason. You can see which steps were done. Ideas your children send about the app show up here too.</p>'],
+    ['2. Plan ahead', '<p>On <b>Calendar</b>, tap <b>Assign work</b> to give someone a job for today or later. It can repeat.</p><p>Under <b>Set up</b>, each kind of work can have steps for them to check off.</p>'],
     ['3. Pay', '<p><b>Pay</b> shows what you owe each child. Hand over the money, then record it here. They get a piggy bank surprise next time they open the app.</p>'],
     ['4. Look back', '<p><b>Reports</b> shows any dates, child or kind of work. Print it, save it as a PDF, or download a spreadsheet.</p>']
   ]
@@ -664,7 +699,7 @@ function welcome() {
   if (!S || party.open || sheet.open) return;
   if (!store.get(tourKey())) tourCard(0);
 }
-sheet.addEventListener('close', () => { if (touring && S) store.set(tourKey(), '1'); touring = false; });
+sheet.addEventListener('close', () => { if (S && !busy && Object.keys(checks).length) { draw(true); sendChecks(); } if (touring && S) store.set(tourKey(), '1'); touring = false; });
 party.addEventListener('close', () => setTimeout(welcome, 0));
 
 const workReady = () => S.work.filter(w => w.active && S.rates.some(r => r.workId === w.id));
@@ -713,7 +748,7 @@ const DO = {
   view: b => { asList = b.dataset.id === 'list'; draw(true); },
   month: b => { const n = +b.dataset.id, d = new Date((n ? month : S.today.slice(0, 7)) + '-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); month = d.toISOString().slice(0, 7); showResults(); (app.querySelector(`[data-do=month][data-id="${n}"]`) || app.querySelector('[data-do=month]')).focus(); },
   clear: () => { if (tab === 'reports') { report = null; draw(true); } else { F = {}; draw(true); } app.querySelector('#x-q, .filters summary, #x-child')?.focus(); },
-  done: b => doneSheet(by(S.entries, b.dataset.id)), again: b => addAgain(by(S.work, b.dataset.id)), goal: b => goalSheet(by(S.goals, b.dataset.id)),
+  steps: b => stepSheet(by(S.entries, b.dataset.id)), done: b => doneSheet(by(S.entries, b.dataset.id)), again: b => addAgain(by(S.work, b.dataset.id)), goal: b => goalSheet(by(S.goals, b.dataset.id)),
   ideas: showIdeas, answer: b => answerSheet(by(S.feedback, b.dataset.id)),
   dropidea: b => { const f = by(S.feedback, b.dataset.id); confirmSheet('Remove this request?', esc(f.text), 'Remove request', at => change('removeFeedback', { id: f.id }, 'Request removed.', at)); },
   dropgoal: b => { const g = by(S.goals, b.dataset.id); sheet.close(); confirmSheet('Remove this goal?', esc(g.name), 'Remove goal', at => change('removeGoal', { id: g.id }, 'Goal removed.', at)); },
@@ -738,6 +773,7 @@ const DO = {
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-do]'); if (b && app.contains(b)) lastTap = tapOf(b); if (b && !b.disabled) DO[b.dataset.do]?.(b); });
 document.addEventListener('input', ev => {
   const form = ev.target.form; if (!form || form.closest('#ksheet')) return;
+  if (form.dataset.checks && ev.target.name === 'tick') checkOff(form.dataset.checks, Steps.ticked(form));
   if (form.id === 'entry') price(form);
   if (form.id === 'assign') assignPreview(form);
   if (ev.target.name === 'method' && sheet.contains(form)) $('#checkno').hidden = ev.target.value !== 'Check';
@@ -761,7 +797,7 @@ document.addEventListener('submit', async ev => {
       if (same) { form.dataset.sure = 1; at.textContent = same.status === 'Assigned' ? 'This work is assigned for that date. Mark that one done instead. To add it as extra work, tap Add work again.' : 'This work is already logged for that date. If you did it twice, tap Add work again.'; return; }
     }
     const done = old ? 'Saved.' : () => { const e = by(S.entries, form.dataset.id); return S.me.admin ? 'Work added.' : `Added ${money(e.pay)}. Total earned: ${money(sum(S.entries.filter(counts)))}.`; };
-    if (await change(old ? 'editEntry' : 'addEntry', { ...f, id: form.dataset.id, updated: old?.updated }, done, at) && !old && !S.me.admin) go('work');
+    if (await change(old ? 'editEntry' : 'addEntry', { ...f, tick: undefined, ticked: S.me.admin ? undefined : Steps.ticked(form), id: form.dataset.id, updated: old?.updated }, done, at) && !old && !S.me.admin) go('work');
   } else if (submit) submit(form);
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S && Date.now() - loadedAt > 20000) { if (Date.now() - loadedAt > 600000) { F = {}; filterOpen = false; } refresh(true); } });

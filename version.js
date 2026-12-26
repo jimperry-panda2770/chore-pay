@@ -5,7 +5,7 @@
 self.APP = {
   id: 'chore-pay',
   name: 'Chore Pay',
-  version: '7.0.2',
+  version: '7.1.0',
   url: 'https://jimperry-panda2770.github.io/chore-pay/',
   // The address that receives feedback. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
@@ -15,10 +15,17 @@ self.APP = {
   // Things an update needs the admin to do in Google. The admin sees them when the app opens. Never put names or private addresses here.
   // Example: { id: 'google-sign-in', title: 'Add Google addresses', url: 'https://script.google.com/home', open: 'Open Apps Script', steps: ['First step.', 'Second step.'] }
   tasks: [
+    { id: 'steps-7.1', title: 'Add steps to your kinds of work', go: 'gosetup', open: 'Open Set up', steps: ['Under Work and rates, tap Edit beside a kind of work, such as Speech or Class.', 'Tap Steps, then Suggest steps.', 'Change anything you like, then tap Save changes.'] },
     { id: 'google-7', title: 'Set up Google sign-in', go: 'gosetup', open: 'Open Set up', steps: ['Under Your sign-in, tap Edit and add your Google address. Then sign out, and sign in with Google once.', 'Under Children, tap Edit beside each child and add their Google address.', 'If a child\u2019s account is managed by a parent, Google may ask you to approve the first time.', 'When Google works for someone, you can untick their code. Codes keep working until you do.'] },
     { id: 'reinstall-6.1', title: 'Put Chore Pay on each phone again', steps: ['Until now, phones could mix up Chore Pay and Print List. This gives Chore Pay its own place.', 'On each phone, remove the Chore Pay icon. If it asks about deleting data, leave that unticked.', 'Open Chore Pay in Chrome, then use More, Put it on your phone.'] }
   ],
   notes: [
+    { version: '7.1.0', date: 'December 26, 2026', main: 'Work can have steps to check off.', items: [
+      { child: 'Some work has steps now. Tap Steps to see them, and check off each one as you go.' },
+      { child: 'Your checks are saved, so you can stop and come back. You can still tap I did it if some aren\u2019t checked.' },
+      { admin: 'Give each kind of work its own steps under Set up. Suggest steps fills in a starter list you can change.' },
+      { admin: 'Review shows which steps were done. Ask a question can send back just the steps to do again.' }
+    ] },
     { version: '7.0.2', date: 'December 26, 2026', main: 'Our other apps are easier to find.', items: [
       'More of our apps is now its own choice in the menu. It opens the list of all our apps.',
       'Credits is now called About this app. It still shows who made it.'

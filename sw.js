@@ -2,7 +2,7 @@
 importScripts('version.js');
 const CACHE = 'chore-pay-v' + self.APP.version;
 // The app's own files are kept on the phone so it opens fast. Pay data is never stored here.
-const FILES = ['./', 'index.html', 'styles.css', 'kit.css', 'kit.js', 'google.js', 'app.js', 'version.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
+const FILES = ['./', 'index.html', 'styles.css', 'kit.css', 'kit.js', 'steps.js', 'google.js', 'app.js', 'version.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
   // Versions 1 and 2 had no Update now button, so replace those right away.
   .then(() => caches.keys()).then(keys => { if (keys.some(k => k === 'chore-pay-v1' || k === 'chore-pay-v2')) return self.skipWaiting(); })));

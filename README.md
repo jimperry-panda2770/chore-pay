@@ -8,8 +8,8 @@ It needs a name and code to sign in. Names, codes and pay records are kept in th
 
 ## What it does
 
-- **Children:** add work, mark assigned work done, see their calendar and payments, set savings goals, and send app requests.
-- **Parent:** review work, assign it ahead of time, set rates, record payments, run reports, and answer app requests.
+- **Children:** add work, check off steps, mark assigned work done, see their calendar and payments, set savings goals, and send app requests.
+- **Parent:** review work, assign it ahead of time, set rates and steps, record payments, run reports, and answer app requests.
 - **Everyone:** search, searchable help, a walkthrough, star ratings, update messages, six themes, four text sizes, read aloud and screen reader support.
 
 ## Publishing an update
@@ -29,6 +29,7 @@ If `version.js` is not changed, phones keep the old copy and see no message.
 | --- | --- |
 | `index.html`, `app.js`, `styles.css` | The app |
 | `version.js` | Version number, what's-new notes and any steps for the admin |
+| `steps.js` | Steps for work: the starter lists, the editor and the checklist. The same file is in Family Chore Assignments |
 | `google.js` | Google's sign-in button |
 | `privacy.html` | The privacy page that Google sign-in links to |
 | `kit.js`, `kit.css` | Parts shared with our other apps: feedback, updates, Help, themes, read aloud |

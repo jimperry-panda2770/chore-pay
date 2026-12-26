@@ -231,3 +231,12 @@ html:is([data-text=xl], [data-text=xxl]) nav.tabs button { font-size: .7rem; } h
 .gbtn { min-height: 44px; display: grid; justify-items: center; color-scheme: light; text-align: center; }
 .or { display: flex; align-items: center; gap: .8rem; margin: .9rem 0; color: var(--soft); } .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
 .signin .pig, .signin > svg { max-height: 110px; }
+
+/* Steps: the editor, the checklist and what the parent sees */
+.stp-ed, .stp-see { min-width: 0; } .stp-ed > summary, .stp-see > summary { min-height: 3rem; padding: .7rem 0; font-weight: 700; cursor: pointer; } .stp-ed > * + * { margin-top: .6rem; } .stp-see > summary { min-height: 2.75rem; padding: .55rem 0; font-size: .95rem; }
+.stp-ed ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; counter-reset: n; } .stp-ed li { counter-increment: n; display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); align-items: center; gap: .2rem .3rem; } .stp-ed li::before { content: counter(n) '.'; font-weight: 700; }
+.stp-ed li input { margin: 0 !important; width: 100%; } .stp-b { grid-column: 2; display: flex; gap: .4rem; } .stp-b button { display: grid; place-items: center; width: 3rem; height: 2.75rem; padding: 0; border: 1px solid var(--edge); border-radius: 8px; background: var(--paper); color: var(--ink); } .stp-b button:disabled { opacity: .4; } .stp-b svg { width: 1.3rem; height: 1.3rem; } .stp-b button:last-child { margin-left: auto; color: var(--red); }
+@media (min-width: 30rem) { .stp-ed li { grid-template-columns: 1.7rem minmax(0, 1fr) auto; } .stp-b { grid-column: 3; } }
+.stp-a { display: flex; flex-wrap: wrap; gap: .5rem; } .stp-a .btn { flex: 1 1 auto; } .stp-ed [role=status]:empty { display: none; }
+.stp { border: 0; margin: 0; padding: 0; min-width: 0; } .stp .check { align-items: flex-start; padding: .55rem .5rem; border-bottom: 1px solid var(--rule); font-weight: 400; cursor: pointer; } .stp .check:nth-of-type(even) { background: var(--band); } .stp .check:has(:checked) { background: var(--pick); } .stp-g { display: block; color: var(--red); font-size: .92rem; }
+.stp-see ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; } .stp-see li { display: flex; gap: .5rem; align-items: flex-start; } .stp-see svg { width: 1.2rem; height: 1.2rem; margin-top: .15rem; flex: none; } .stp-see li:not(.y) { font-weight: 700; }
