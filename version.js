@@ -5,7 +5,7 @@
 self.APP = {
   id: 'chore-pay',
   name: 'Chore Pay',
-  version: '7.1.0',
+  version: '7.2.0',
   url: 'https://jimperry-panda2770.github.io/chore-pay/',
   // The address that receives feedback. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
@@ -20,6 +20,12 @@ self.APP = {
     { id: 'reinstall-6.1', title: 'Put Chore Pay on each phone again', steps: ['Until now, phones could mix up Chore Pay and Print List. This gives Chore Pay its own place.', 'On each phone, remove the Chore Pay icon. If it asks about deleting data, leave that unticked.', 'Open Chore Pay in Chrome, then use More, Put it on your phone.'] }
   ],
   notes: [
+    { version: '7.2.0', date: 'December 26, 2026', main: 'One payment can be part cash and part check.', items: [
+      { admin: 'When you pay, choose More than one way and enter each amount. The app checks that they add up.' },
+      { admin: 'It stays one payment. Pay stubs, reports and search show each part.' },
+      { child: 'If you were paid in two ways, such as cash and a check, your payment shows how much of each.' },
+      { child: 'You can say what you did with each part.' }
+    ] },
     { version: '7.1.0', date: 'December 26, 2026', main: 'Work can have steps to check off.', items: [
       { child: 'Some work has steps now. Tap Steps to see them, and check off each one as you go.' },
       { child: 'Your checks are saved, so you can stop and come back. You can still tap I did it if some aren\u2019t checked.' },

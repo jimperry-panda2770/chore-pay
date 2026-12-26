@@ -1,7 +1,7 @@
 'use strict';
 (() => {
 const VERSION = self.APP.version; // set in version.js
-const SCRIPT = 8; // the oldest Code.gs version this app works with
+const SCRIPT = 9; // the oldest Code.gs version this app works with
 const URL_ = window.CHORE_PAY_URL || '';
 const KEY = 'chorepay.token', QUIET = 'chorepay.quiet', LAST = 'chorepay.version';
 const REST = 30; // days without opening the app before it asks people to sign in again
@@ -33,7 +33,11 @@ const LABEL = { Assigned: 'Assigned', Pending: 'Waiting for review', Question: '
 const label = s => s === 'Question' && S.me.admin ? 'Waiting for their answer' : LABEL[s];
 const amount = e => e.unit === 'hour' ? `${e.hours} hr at ${money(e.rate)}` : 'Flat amount';
 const rateText = r => money(r.rate) + (r.unit === 'hour' ? ' per hour' : ' flat');
-const methodText = p => p.method + (p.check ? ' #' + p.check : '');
+const WAYS = ['Cash', 'Check', 'Other'];
+// A split payment has parts, such as { Cash: 2000, Check: 5500 }
+const methodText = p => p.parts ? WAYS.filter(m => p.parts[m]).map(m => `${m}${m === 'Check' && p.check ? ' #' + p.check : ''} ${money(p.parts[m])}`).join(' + ') : p.method + (p.check ? ' #' + p.check : '');
+// When the list shows only cash or checks, a split payment counts just that part
+const partOf = p => F.method && p.parts ? p.parts[F.method] || 0 : p.amount;
 const oldFirst = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
 const newFirst = list => list.slice().sort(oldFirst).reverse();
 const soundText = () => store.get(QUIET) ? 'Sound is off' : 'Sound is on';
@@ -296,7 +300,7 @@ const has = (...t) => { const q = (F.q || '').trim().toLowerCase(); return !q ||
 const dateWords = d => `${longDay(d)} ${day(d)} ${day(d, { month: 'numeric', day: 'numeric', year: 'numeric' })}`;
 const inDates = d => (!F.from || d >= F.from) && (!F.to || d <= F.to);
 const fits = e => (!F.child || e.personId === F.child) && (!F.work || e.workId === F.work) && (!F.progress || (F.progress === 'Late' ? late(e) : e.status === F.progress)) && inDates(e.date) && has(kid(e.personId), e.work, e.note, e.reviewNote, label(e.status), dateWords(e.date), money(e.pay));
-const paidFits = p => (!F.child || p.personId === F.child) && (!F.method || p.method === F.method) && inDates(p.date) && has(kid(p.personId), methodText(p), p.did, p.note, dateWords(p.date), money(p.amount));
+const paidFits = p => (!F.child || p.personId === F.child) && (!F.method || (p.parts ? p.parts[F.method] : p.method === F.method)) && inDates(p.date) && has(kid(p.personId), methodText(p), p.did, p.note, dateWords(p.date), money(p.amount));
 const noMatch = '<p class="empty">Nothing matches. Try a different word or filter.</p>';
 // Redraws only the list, so the filter being changed keeps its place.
 function showResults() {
@@ -319,7 +323,7 @@ const RESULTS = {
   },
   paid() {
     const list = newFirst(S.payments.filter(paidFits));
-    return { shown: list.length, all: S.payments.length, total: sum(list, 'amount'), what: 'payments', html: list.length ? `<ul class="ledger">${list.map(p => `<li data-name="${esc(longDay(p.date) + ', ' + money(p.amount))}"><div class="line"><b>${longDay(p.date)}</b><b>${cash(p.amount)}</b></div>
+    return { shown: list.length, all: S.payments.length, total: list.reduce((t, p) => t + partOf(p), 0), what: 'payments', html: list.length ? `<ul class="ledger">${list.map(p => `<li data-name="${esc(longDay(p.date) + ', ' + money(p.amount))}"><div class="line"><b>${longDay(p.date)}</b><b>${cash(p.amount)}</b></div>
       <p class="soft small">${esc(methodText(p))}</p>${p.did ? `<p class="note"><b>${esc(p.did)}</b></p>` : ''}${noteLine(p.note)}
       <div class="row"><button class="btn" data-do="did" data-id="${esc(p.id)}">${p.did || p.note ? 'Change my note' : 'What did you do with it?'}</button><button class="btn" data-do="stub" data-id="${esc(p.id)}">See details</button><button class="link" data-do="replay" data-id="${esc(p.id)}">Play the piggy bank</button></div></li>`).join('')}</ul>` : filtering() ? noMatch : '<p class="empty">No payments yet. When you get paid, it shows up here.</p>' };
   },
@@ -334,7 +338,7 @@ const RESULTS = {
   },
   pay() {
     const list = newFirst(S.payments.filter(paidFits));
-    return { shown: list.length, all: S.payments.length, total: sum(list, 'amount'), what: 'payments', html: `${list.length ? `<ul class="ledger">${list.map(p => `<li data-name="${esc(kid(p.personId) + ', ' + longDay(p.date))}"><div class="line"><b>${esc(kid(p.personId))}</b><b>${cash(p.amount)}</b></div><p class="soft small">${longDay(p.date)}, ${esc(methodText(p))}</p>
+    return { shown: list.length, all: S.payments.length, total: list.reduce((t, p) => t + partOf(p), 0), what: 'payments', html: `${list.length ? `<ul class="ledger">${list.map(p => `<li data-name="${esc(kid(p.personId) + ', ' + longDay(p.date))}"><div class="line"><b>${esc(kid(p.personId))}</b><b>${cash(p.amount)}</b></div><p class="soft small">${longDay(p.date)}, ${esc(methodText(p))}</p>
       ${p.did ? `<p class="note"><b>${esc(p.did)}</b></p>` : ''}${noteLine(p.note)}<div class="row"><button class="btn" data-do="stub" data-id="${esc(p.id)}">Pay stub</button><button class="link" data-do="undo" data-id="${esc(p.id)}">Undo payment</button></div></li>`).join('')}</ul>` : filtering() ? noMatch : '<p class="empty">No payments recorded yet.</p>'}` };
   },
   calendar() {
@@ -398,9 +402,9 @@ const HELP = {
   add: ['Add work', ['Pick what you did and the date, then tap <b>Add work</b>. The pay is worked out for you.', 'The hours are already set. If yours were different, say so in the note.', 'You can\'t add work for a day that hasn\'t happened yet.']],
   get calendar() { return ['Calendar', S.me.admin ? ['Each day shows the child\'s name. The color and symbol show the progress, and the list under the month explains them.', 'Tap a day for details, or to assign work with the date filled in.', '<b>Assign work</b> can cover several children and repeat daily, weekly or every 2 weeks.', 'To move a session, tap its day, then <b>Edit</b>, and change the date. <b>Remove</b> can take away one date or all later ones too.', '<b>Mark done</b> approves the work yourself, with no review step.', '<b>List</b> shows the month as a list. A <b>$</b> marks a day you paid.'] : ['Each day shows your work. The color and symbol show the progress, and the list under the month explains them.', 'Tap a day for details, or to add work for that day.', '<b>List</b> shows the month as a list. A <b>$</b> marks a day you were paid.']]; },
   work: ['My work', ['<b>Waiting for review</b>: your parent hasn\'t looked at it yet. You can still change it.', '<b>Needs your answer</b>: your parent asked a question. Tap <b>Answer</b>.', '<b>Approved</b>: you will be paid for it. <b>Not approved</b>: you won\'t, and the note says why.', '<b>Past due</b>: the day has gone by. Mark it done if you did it. If not, tell your parent.', 'Total earned counts everything except assigned work and work that was not approved.']],
-  paid: ['Payments', ['Each payment shows the date, how you were paid and how much.', 'Tap <b>What did you do with it?</b> to say you deposited it or kept it as cash.', 'Tap <b>See details</b> for the list of work it paid for.']],
+  paid: ['Payments', ['Each payment shows the date, how you were paid and how much.', 'Tap <b>What did you do with it?</b> to say you deposited it or kept it as cash. If you were paid in two ways, such as cash and a check, you can answer for each one.', 'Tap <b>See details</b> for the list of work it paid for.']],
   review: ['Review', ['<b>Approve</b> adds the pay to what you owe and locks in the rate. <b>Approve all</b> does every waiting entry at once.', 'If the work has steps, tap the line about them to see what was checked. Steps that were missed are listed below it.', '<b>Ask a question</b> sends the entry back to your child, with a question or with the steps to do again. It returns here when they answer.', '<b>Deny</b> needs a short reason, which your child sees.', 'Changed your mind? Use <b>Review again</b> any time before you pay.']],
-  pay: ['Pay', ['Paying always covers the full approved balance. Work still in review is left out.', 'The app only records the payment. You still hand over the cash or check.', '<b>Undo payment</b> puts the work back to approved and unpaid.']],
+  pay: ['Pay', ['Paying always covers the full approved balance. Work still in review is left out.', 'The app only records the payment. You still hand over the cash or check.', 'If you pay part in cash and part by check, choose <b>More than one way</b> and enter each amount. They have to add up to the full payment. It stays one payment.', '<b>Undo payment</b> puts the work back to approved and unpaid.']],
   reports: ['Reports', ['Pick a child, kind of work, progress or dates. The report changes right away.', '<b>Print or save as PDF</b> opens your phone\'s print screen. Choose Save as PDF there.', 'Totals include approved and paid work only.']],
   setup: ['Set up', ['<b>Children</b>: changing a name also updates it on all of that child\'s rows in the Google Sheet. They sign in with the new name.', 'Add a child\'s <b>Google address</b> to let them sign in with Google. Only people you list can get in.', 'Codes keep working until you untick <b>Can sign in with a code</b>. That signs the child out, and they use Google from then on.', 'Setting a new code, or changing the Google address, signs that child out on every phone.', '<b>Your sign-in</b> has your own Google address. Your passcode stays on until Google has worked once.', '<b>Rates</b> have a start date. Work you already approved keeps its old rate.', '<b>Steps</b>: tap <b>Edit</b> beside a kind of work, then <b>Steps</b>. Type your own, or tap <b>Suggest steps</b> and change what you like. Arrows move a step. The suggestions are built into the app, so nothing is looked up online.', 'New steps apply to work that hasn\'t been started. Work already sent in keeps its own.', '<b>Hours each time</b> is what children get for hourly work. Only you can change it.', 'The <b>reminder</b> shows on Review and Pay. Turn on email to get it when the app is closed.']],
   get ideas() { return ['App requests', S.me.admin ? ['New requests from the children show at the top of Review and count in its red number.', 'Tap <b>Answer</b> to mark one Planned, Done or Not now, with a note. The child sees your answer the next time they open the app.', 'The speech bubble at the top is for your own ideas and star rating.'] : ['Tap the speech bubble at the top to share an idea or report something that isn\'t working. You can give the app 1 to 5 stars too.', 'Only you and your parent can see your requests here. A copy without your name helps improve the app.', 'When your parent answers, a yellow box shows on Home.', '<b>More</b>, then <b>App requests</b>, has all of them. You can remove one until it has an answer.']]; },
@@ -543,13 +547,37 @@ function addAgain(w) {
 }
 function paySheet(id) {
   const due = S.entries.filter(e => e.personId === id && e.status === 'Approved').sort(oldFirst), total = sum(due), payId = newId('Y');
-  open(`Pay ${kid(id)} ${money(total)}`, `<form><fieldset><legend>How are you paying?</legend><div class="choices">${['Cash', 'Check', 'Other'].map((m, i) => `<label><input type="radio" name="method" value="${m}" ${i ? '' : 'checked'}>${m}</label>`).join('')}</div></fieldset>
+  open(`Pay ${kid(id)} ${money(total)}`, `<form><fieldset><legend>How are you paying?</legend><div class="choices">${WAYS.map((m, i) => `<label><input type="radio" name="method" value="${m}" ${i ? '' : 'checked'}>${m}</label>`).join('')}${(S.version || 0) >= 9 ? '<label><input type="radio" name="method" value="Split">More than one way</label>' : ''}</div></fieldset>
+  <fieldset id="split" data-total="${total}" hidden disabled><legend>How much of each?</legend><div class="ways">${WAYS.map(m => `<div><label for="s-${m}">${m}</label><input id="s-${m}" name="part${m}" type="number" inputmode="decimal" min="0" max="100000" step="0.01"></div>`).join('')}</div><p class="pays" aria-live="polite">${money(total)} left to enter</p></fieldset>
   <div id="checkno" hidden><label for="c">Check number <span class="hint">You can leave this blank</span></label><input id="c" name="check" inputmode="numeric" maxlength="20"></div>
   <div><label for="pd">Date paid</label><input id="pd" type="date" name="date" max="${S.today}" value="${S.today}" required></div>
   <div class="scroll">${entryTable(due)}</div><p class="error" role="alert"></p><button class="btn main big" type="submit">Record ${money(total)} paid</button></form>`,
-  form => { const f = Object.fromEntries(new FormData(form)); return change('pay', { ...f, id: payId, personId: id, amount: total }, 'Payment recorded.', errorOf(form)); });
+  form => {
+    const f = Object.fromEntries(new FormData(form)), body = { method: f.method, check: f.check, date: f.date, id: payId, personId: id, amount: total };
+    if (f.method === 'Split') {
+      const parts = splitOf(form), used = WAYS.filter(m => parts[m]), all = WAYS.reduce((t, m) => t + parts[m], 0);
+      if (used.length < 2) { errorOf(form).textContent = 'Enter at least two amounts, or choose just one way to pay.'; return; }
+      if (all !== total) { errorOf(form).textContent = `These add up to ${money(all)}. They need to add up to ${money(total)}.`; return; }
+      body.parts = parts;
+    }
+    return change('pay', body, 'Payment recorded.', errorOf(form));
+  });
 }
+const splitOf = form => Object.fromEntries(WAYS.map(m => [m, Math.round((Number(form.elements['part' + m].value) || 0) * 100)]));
+// Shows only the boxes that fit how it's being paid, and how much is left to enter
+function payWays(form) {
+  const box = form.querySelector('#split'), way = form.elements.method.value, split = way === 'Split', left = +box.dataset.total - (split ? Object.values(splitOf(form)).reduce((a, b) => a + b, 0) : 0);
+  errorOf(form).textContent = ''; box.hidden = box.disabled = !split; box.querySelector('.pays').textContent = !left ? 'That adds up.' : left > 0 ? `${money(left)} left to enter` : `${money(-left)} too much`;
+  $('#checkno').hidden = !(way === 'Check' || (split && splitOf(form).Check));
+}
+const DID = ['Deposited it', 'Kept it as cash', 'Something else'];
 function didSheet(p) {
+  if (p.parts) {
+    const used = WAYS.filter(m => p.parts[m]);
+    return open('What did you do with it?', `<form>${used.map((m, i) => `<fieldset><legend>${m}, ${money(p.parts[m])}</legend><div class="choices">${DID.map(d => `<label><input type="radio" name="did${m}" value="${d}" required ${(p.did || '').includes(`${m}: ${d}`) ? 'checked' : ''}>${d}</label>`).join('')}</div></fieldset>`).join('')}
+    <div><label for="dn">Note <span class="hint">You can leave this blank</span></label><textarea id="dn" name="note" maxlength="300">${esc(p.note)}</textarea></div><p class="error" role="alert"></p><button class="btn main big" type="submit">Save note</button></form>`,
+    form => { const f = new FormData(form); return change('paymentNote', { id: p.id, note: f.get('note'), dids: Object.fromEntries(used.map(m => [m, f.get('did' + m)])) }, 'Note saved.', errorOf(form)); });
+  }
   open('What did you do with it?', `<form><fieldset><legend>${money(p.amount)} on ${longDay(p.date)}</legend><div class="choices">${['Deposited it', 'Kept it as cash', 'Something else'].map(d => `<label><input type="radio" name="did" value="${d}" required ${p.did === d ? 'checked' : ''}>${d}</label>`).join('')}</div></fieldset>
   <div><label for="dn">Note <span class="hint">You can leave this blank</span></label><textarea id="dn" name="note" maxlength="300">${esc(p.note)}</textarea></div><p class="error" role="alert"></p><button class="btn main big" type="submit">Save note</button></form>`,
   form => change('paymentNote', { id: p.id, ...Object.fromEntries(new FormData(form)) }, 'Note saved.', errorOf(form)));
@@ -676,7 +704,7 @@ const TOUR = {
     ['No more adding up chore pay', '<p>Your children log their work, and you approve it and pay in one step.</p><ul class="tips"><li>Pay is worked out from the rates you set.</li><li>Everyone sees the same record, so there\'s nothing to argue about.</li><li>Children only see their own work and pay.</li></ul>'],
     ['1. Review', '<p>New work waits on <b>Review</b>. Approve it, ask a question, or deny it with a reason. You can see which steps were done. Ideas your children send about the app show up here too.</p>'],
     ['2. Plan ahead', '<p>On <b>Calendar</b>, tap <b>Assign work</b> to give someone a job for today or later. It can repeat.</p><p>Under <b>Set up</b>, each kind of work can have steps for them to check off.</p>'],
-    ['3. Pay', '<p><b>Pay</b> shows what you owe each child. Hand over the money, then record it here. They get a piggy bank surprise next time they open the app.</p>'],
+    ['3. Pay', '<p><b>Pay</b> shows what you owe each child. Hand over the money, then record it here. You can split it between cash and a check. They get a piggy bank surprise next time they open the app.</p>'],
     ['4. Look back', '<p><b>Reports</b> shows any dates, child or kind of work. Print it, save it as a PDF, or download a spreadsheet.</p>']
   ]
 };
@@ -776,7 +804,7 @@ document.addEventListener('input', ev => {
   if (form.dataset.checks && ev.target.name === 'tick') checkOff(form.dataset.checks, Steps.ticked(form));
   if (form.id === 'entry') price(form);
   if (form.id === 'assign') assignPreview(form);
-  if (ev.target.name === 'method' && sheet.contains(form)) $('#checkno').hidden = ev.target.value !== 'Check';
+  if (sheet.contains(form) && form.querySelector('#split') && /^(method|part)/.test(ev.target.name)) payWays(form);
   if (form.id === 'wf' && ev.target.name === 'unit') { const box = $('#new-hours'); box.hidden = ev.target.value !== 'hour'; $('#wh').disabled = box.hidden; }
   if (form.id === 'filters') { F = Object.fromEntries(new FormData(form)); showAll = false; if (tab === 'calendar' && ev.target.name === 'from' && F.from) month = F.from.slice(0, 7); showResults(); }
   if (form.id === 'report') { const f = Object.fromEntries(new FormData(form)); if (f.from && f.to) { report = f; $('#report-out').innerHTML = reportBody(f); } }
