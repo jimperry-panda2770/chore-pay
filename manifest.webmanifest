@@ -2,7 +2,7 @@
   "name": "Chore Pay",
   "short_name": "Chore Pay",
   "description": "Log chores and see what you've been paid.",
-  "id": "./",
+  "id": "/chore-pay/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,25 +1,25 @@
 :root {
-  --ink: #12302a; --soft: #48635b; --page: #eaf3ee; --paper: #ffffff; --rule: #bcd3c8;
-  --green: #12443a; --pig: #f597ae; --pig-dark: #a3324f; --coin: #f6c02c;
-  --red: #a62014; --band: #e1edfb;
-  --head: #12443a; --on-green: #ffffff; --field: #ffffff; --edge: #5f7d73; --pick: #d8ece2; --notice: #ffe9a8; --focus: #b5145b;
-  --t-pend: #ffffff; --on-pend: #12302a; --e-pend: #12302a; --t-assign: #cfe2f7; --on-assign: #123a63; --e-assign: #7aa3cc; --on-late: #7a140b; --e-late: #a62014;
-  --t-ask: #ffc266; --on-ask: #3a2200; --t-ok: #c9efd9; --on-ok: #0b4a34; --t-paid: #e3d5f7; --on-paid: #40206b; --t-no: #fbd0cb; --on-no: #7a140b;
+  color-scheme: light dark;
+  --ink: light-dark(#12302a, #e8f3ed); --soft: light-dark(#48635b, #a9c2b8); --page: light-dark(#eaf3ee, #0d1c18); --paper: light-dark(#ffffff, #152a24); --rule: light-dark(#bcd3c8, #2f4a41);
+  --green: light-dark(#12443a, #83dcc0); --pig: #f597ae; --pig-dark: light-dark(#a3324f, #a3324f); --coin: #f6c02c; --red: light-dark(#a62014, #ffa79c);
+  --band: light-dark(#e1edfb, #1b3340); --head: light-dark(#12443a, #0f362e); --on-green: light-dark(#ffffff, #06251d); --field: light-dark(#ffffff, #0f211c); --edge: light-dark(#5f7d73, #83a498);
+  --pick: light-dark(#d8ece2, #1f4a3d); --notice: light-dark(#ffe9a8, #4a3a0a); --focus: light-dark(#b5145b, #ffb0d0); --t-pend: light-dark(#ffffff, #0d1c18); --on-pend: light-dark(#12302a, #e8f3ed);
+  --e-pend: light-dark(#12302a, #e8f3ed); --t-assign: light-dark(#cfe2f7, #1c3a5c); --on-assign: light-dark(#123a63, #cfe4ff); --e-assign: light-dark(#7aa3cc, #6f9fd0); --on-late: light-dark(#7a140b, #ffc0b8);
+  --e-late: light-dark(#a62014, #ff8f82); --t-ask: light-dark(#ffc266, #6b4200); --on-ask: light-dark(#3a2200, #ffdfae); --t-ok: light-dark(#c9efd9, #14503a); --on-ok: light-dark(#0b4a34, #c3f5dc);
+  --t-paid: light-dark(#e3d5f7, #43306b); --on-paid: light-dark(#40206b, #e6d9ff); --t-no: light-dark(#fbd0cb, #5e201a); --on-no: light-dark(#7a140b, #ffd0ca);
 }
-/* Dark mode follows the phone. Printed pages always use the light colors. */
-@media screen and (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --ink: #e8f3ed; --soft: #a9c2b8; --page: #0d1c18; --paper: #152a24; --rule: #2f4a41;
-    --green: #83dcc0; --pig-dark: #a3324f; --red: #ffa79c; --band: #1b3340;
-    --head: #0f362e; --on-green: #06251d; --field: #0f211c; --edge: #83a498; --pick: #1f4a3d; --notice: #4a3a0a; --focus: #ffb0d0;
-    --t-pend: #0d1c18; --on-pend: #e8f3ed; --e-pend: #e8f3ed; --t-assign: #1c3a5c; --on-assign: #cfe4ff; --e-assign: #6f9fd0; --on-late: #ffc0b8; --e-late: #ff8f82;
-    --t-ask: #6b4200; --on-ask: #ffdfae; --t-ok: #14503a; --on-ok: #c3f5dc; --t-paid: #43306b; --on-paid: #e6d9ff; --t-no: #5e201a; --on-no: #ffd0ca;
-  }
-}
+:root[data-mode=light] { color-scheme: light; } :root[data-mode=dark] { color-scheme: dark; }
+/* Color themes. The colors for approved, waiting, denied and paid never change. */
+:root[data-look=ocean] { --ink: light-dark(#06283a, #e8f6fb); --soft: light-dark(#40616f, #b0cfda); --page: light-dark(#e8f2f6, #051d29); --paper: light-dark(#ffffff, #0a2c3d); --rule: light-dark(#bfd6df, #2c5a70); --edge: light-dark(#54798a, #7fa8b9); --band: light-dark(#e0f1f7, #123d52); --green: light-dark(#0b5c86, #7fd8ef); --on-green: light-dark(#ffffff, #03222f); --head: light-dark(#06364f, #03131b); --pick: light-dark(#cfeaf5, #1b5068); --field: light-dark(#ffffff, #0a2c3d); }
+:root[data-look=sunset] { --ink: light-dark(#35150c, #fff0e9); --soft: light-dark(#704a3d, #e2bfb1); --page: light-dark(#fdf1e9, #23100c); --paper: light-dark(#ffffff, #331a14); --rule: light-dark(#ecccbc, #6a4033); --edge: light-dark(#96695a, #b98b7b); --band: light-dark(#fff0e4, #452419); --green: light-dark(#ad3510, #ff9f78); --on-green: light-dark(#ffffff, #360f02); --head: light-dark(#5e1f1c, #170806); --pick: light-dark(#ffdccb, #652d1a); --field: light-dark(#ffffff, #331a14); }
+:root[data-look=grape] { --ink: light-dark(#24123a, #f6effe); --soft: light-dark(#5e4d74, #cbb9e0); --page: light-dark(#f4effa, #180d26); --paper: light-dark(#ffffff, #251738); --rule: light-dark(#d7c9e6, #523d6d); --edge: light-dark(#7e6a96, #a08bbb); --band: light-dark(#f0e8fa, #33214b); --green: light-dark(#5d2e9e, #cba6ff); --on-green: light-dark(#ffffff, #22083f); --head: light-dark(#35185c, #0f0719); --pick: light-dark(#e6d8f8, #4a2d70); --field: light-dark(#ffffff, #251738); }
+:root[data-look=graphite] { --ink: light-dark(#22262a, #f0efec); --soft: light-dark(#54595e, #c3c2bd); --page: light-dark(#efefed, #17191b); --paper: light-dark(#ffffff, #222527); --rule: light-dark(#d0cfca, #4a4f53); --edge: light-dark(#6f757a, #979ca0); --band: light-dark(#f0f1f2, #2c3033); --green: light-dark(#3d4449, #dcd9d2); --on-green: light-dark(#ffffff, #1b1d1f); --head: light-dark(#2b2f33, #0d0e0f); --pick: light-dark(#dcdedf, #454b50); --field: light-dark(#ffffff, #222527); }
+:root[data-look=fantastic] { --ink: light-dark(#1b1020, #ffffff); --soft: light-dark(#5b4a62, #d9c9df); --page: light-dark(#ffffff, #160d1b); --paper: light-dark(#ffffff, #24172b); --rule: light-dark(#d8cbdd, #57405f); --edge: light-dark(#7a6581, #a990b1); --band: light-dark(#eaf8fc, #35223f); --green: light-dark(#750787, #ffafc8); --on-green: light-dark(#ffffff, #2d0334); --head: light-dark(#000000, #000000); --pick: light-dark(#ffd9e6, #5a2a66); --field: light-dark(#ffffff, #24172b); }
+:root[data-contrast=high] { --ink: light-dark(#000, #fff); --soft: light-dark(#000, #fff); --page: light-dark(#fff, #000); --paper: light-dark(#fff, #000); --rule: light-dark(#000, #fff); --edge: light-dark(#000, #fff); --band: light-dark(#f0f0f0, #1c1c1c); --green: light-dark(#000, #fff); --on-green: light-dark(#fff, #000); --head: light-dark(#000, #000); --pick: light-dark(#fff3a8, #4a4000); --field: light-dark(#fff, #000); }
+[data-look=fantastic] header.top::after { content: ''; flex: 0 0 calc(100% + 2rem); margin: .4rem -1rem -.6rem; height: 8px; background: linear-gradient(90deg, #fff 0 9.09%, #ffafc8 0 18.18%, #74d7ee 0 27.27%, #613915 0 36.36%, #000 0 45.45%, #e40303 0 54.54%, #ff8c00 0 63.63%, #ffed00 0 72.72%, #008026 0 81.81%, #004dff 0 90.9%, #750787 0); }
 * { box-sizing: border-box; }
-html { font: 400 1.0625rem/1.45 Roboto, system-ui, sans-serif; color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%; }
-body { margin: 0; min-height: 100vh; }
+html { color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; font: 400 1.0625rem/1.45 Roboto, system-ui, sans-serif; }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
 h2 { font-size: 1.2rem; font-weight: 700; line-height: 1.25; }
@@ -36,7 +36,6 @@ html { scroll-padding-bottom: calc(var(--nav, 60px) + 1rem); }
 header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; background: var(--head); color: #fff; padding: calc(.6rem + env(safe-area-inset-top)) 1rem .6rem; }
 header.top .who { font-weight: 700; overflow-wrap: anywhere; }
 header.top .tools { display: flex; flex-wrap: wrap; }
-#update:not(:empty) { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; padding: calc(.7rem + env(safe-area-inset-top)) 1rem .7rem; background: var(--notice); border-bottom: 3px solid var(--coin); }
 .center { text-align: center; }
 .tips { margin: 0; padding-left: 1.3rem; }
 .tips li + li { margin-top: .5rem; }
@@ -44,16 +43,19 @@ progress { display: block; width: 100%; height: 1.1rem; margin: .5rem 0 .3rem; a
 progress::-webkit-progress-bar { background: var(--field); }
 progress::-webkit-progress-value { background: var(--pig); }
 progress::-moz-progress-bar { background: var(--pig); }
-header.top button { background: none; color: #fff; border: 0; padding: .5rem; min-height: 48px; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+header.top .app { display: block; font-size: .875rem; font-weight: 600; color: #d5e6de; } header.top > .who { flex: 1; font-size: 1.2rem; line-height: 1.2; }
+header.top .tools button { background: none; color: #fff; border: 0; border-radius: 50%; padding: 0; width: 2.9rem; height: 2.9rem; display: grid; place-items: center; }
 main { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem calc(var(--nav, 60px) + 3rem); }
 main > * + * { margin-top: 1.25rem; }
 main > h2 { margin-top: 2rem; }
 main > h2 + * { margin-top: .6rem; }
 
 nav.tabs { position: fixed; inset: auto 0 0; background: var(--paper); border-top: 2px solid var(--green); display: flex; flex-wrap: wrap; justify-content: center; padding-bottom: env(safe-area-inset-bottom); z-index: 2; }
-nav.tabs button { padding: 0 .25rem; flex: 1 1 auto; max-width: 10rem; min-height: 60px; border: 0; background: none; font: inherit; font-size: .875rem; color: var(--soft); border-top: 5px solid transparent; }
+.ico { width: 1.6rem; height: 1.6rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .ico.fat { stroke-width: 4; }
+nav.tabs button { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; padding: 0 .1rem; flex: 1 1 0; min-width: 0; max-width: 10rem; min-height: 60px; border: 0; background: none; font: inherit; font-size: .8125rem; color: var(--soft); border-top: 5px solid transparent; }
 nav.tabs button[aria-current] { color: var(--green); font-weight: 800; border-top-color: var(--pig); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+nav.tabs .count { position: absolute; top: .1rem; left: calc(50% + .5rem); }
 .count { display: inline-block; min-width: 1.5em; padding: 0 .35em; border-radius: 1em; background: var(--pig-dark); color: #fff; font-weight: 700; font-size: .85em; }
 
 .bank { text-align: center; }
@@ -188,6 +190,9 @@ tfoot td { font-weight: 800; border-top: 2px solid var(--green); }
 
 #print { display: none; }
 @media print {
+  /* Reports and pay stubs are always plain, whatever the theme */
+  :root:root { color-scheme: light; --ink: #000; --soft: #333; --paper: #fff; --page: #fff; --rule: #999; --green: #000; --band: #f0f0f0; }
+  html:root { font-size: 100%; }
   @page { margin: 16mm; }
   html { background: #fff; font-size: 11pt; color: #000; }
   body > *:not(#print) { display: none !important; }
@@ -216,7 +221,8 @@ dialog h2:focus { outline: none; }
 
 /* App requests, update message and high contrast */
 .said { white-space: pre-wrap; overflow-wrap: anywhere; }
-#update { max-height: 70vh; overflow-y: auto; }
-#update .row { margin-top: 0; }
-.news p { margin: .2rem 0 .4rem; }
+.titled { display: flex; align-items: center; gap: .5rem; } .titled h1 { flex: 1; }
+.seek { display: block; }
+.seek input:not([type=radio]):not([type=checkbox]) { margin: 0; }
+html:is([data-text=xl], [data-text=xxl]) nav.tabs button { font-size: .7rem; } html[data-text=xxl] nav.tabs button { font-size: .6rem; }
 @media (forced-colors: active) { .tag, .chip, .btn, .payday, .count { border: 1px solid; } .switch .btn[aria-pressed=true], nav.tabs button[aria-current] { outline: 3px solid Highlight; outline-offset: -3px; } }

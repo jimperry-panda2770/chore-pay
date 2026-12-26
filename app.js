@@ -3,13 +3,15 @@
 const VERSION = self.APP.version; // set in version.js
 const SCRIPT = 6; // the oldest Code.gs version this app works with
 const URL_ = window.CHORE_PAY_URL || '';
-const KEY = 'chorepay.token', QUIET = 'chorepay.quiet', LAST = 'chorepay.version', TOLD = 'chorepay.told';
+const KEY = 'chorepay.token', QUIET = 'chorepay.quiet', LAST = 'chorepay.version';
+const REST = 30; // days without opening the app before it asks people to sign in again
 const store = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* storage blocked */ } }
 };
 const $ = s => document.querySelector(s);
 const app = $('#app'), sheet = $('#sheet'), party = $('#party');
+if (Kit.unused(REST)) store.set(KEY, null);
 let token = store.get(KEY), S = null, tab = 'home', busy = false, showAll = false, report = null, submit = null, loadedAt = 0, lastTap = null;
 let F = {}, filterOpen = false, month = '', asList = false, addDate = '';
 
@@ -55,6 +57,7 @@ async function send(action, body = {}) {
   } catch { throw new Error('Can\'t reach the family sheet. Check your connection and try again.'); }
   if (!r.ok) { if (r.signOut) { signOut(); } throw new Error(r.error); }
   const state = r.data.state || r.data;
+  self.ROLE = state.me.admin ? 'admin' : 'user';
   state.goals ||= [];
   state.feedback ||= [];
   return r.data;
@@ -89,7 +92,7 @@ async function refresh(quiet) {
   try { S = await send('load'); loadedAt = Date.now(); if (!sheet.open && !party.open) { draw(true); celebrateNew(); welcome(); } if (!quiet) toast('Up to date.'); }
   catch (e) { if (!S && token) app.innerHTML = `<div class="signin">${pig('')}<h1>Can't open right now</h1><p class="error" role="alert">${esc(e.message)}</p><div class="row"><button class="btn main" data-do="retry">Try again</button></div></div>`; else toast(e.message); }
 }
-function signOut() { token = null; S = null; F = {}; report = null; month = ''; store.set(KEY, null); if (sheet.open) sheet.close(); if (party.open) party.close(); drawSignIn(); }
+function signOut() { self.ROLE = ''; token = null; S = null; F = {}; report = null; month = ''; store.set(KEY, null); if (sheet.open) sheet.close(); if (party.open) party.close(); drawSignIn(); }
 
 /* ---------- Piggy bank drawing ---------- */
 function pig(text) {
@@ -114,26 +117,30 @@ function drawSignIn() {
   app.innerHTML = `<main class="signin">${pig('')}<h1>Chore Pay</h1>
   <form id="signin"><div><label for="si-name">Name</label><input id="si-name" name="name" autocomplete="username" autocapitalize="words" required></div>
   <div><label for="si-code">Code</label><input id="si-code" name="code" type="password" autocomplete="current-password" required></div>
-  <p class="error" role="alert"></p><button class="btn main big" type="submit">Sign in</button></form><p class="center"><button class="link" data-do="help" data-id="signin">Help with signing in</button>${installed() ? '' : '<br><button class="link" data-do="install">Put this app on your phone</button>'}</p></main>`;
+  <p class="error" role="alert"></p><button class="btn main big" type="submit">Sign in</button></form><p class="center"><button class="link" data-do="help">Help with signing in</button>${Kit.installed() ? '' : '<br><button class="link" type="button" data-k="install">Put it on your phone</button>'}<br><button class="link" type="button" data-k="look">Appearance</button></p></main>`;
 }
 
 /* ---------- Drawing screens ---------- */
-const KID_TABS = [['home', 'Home'], ['add', 'Add work'], ['calendar', 'Calendar'], ['work', 'My work'], ['paid', 'Payments']];
+const KID_TABS = [['home', 'Home'], ['add', 'Add work'], ['calendar', 'Calendar'], ['work', 'My work'], ['more', 'More']];
 // Screens opened from a button instead of the bar at the bottom.
-const EXTRA = { help: 'Help', ideas: 'App requests' };
-const ADMIN_TABS = [['review', 'Review'], ['calendar', 'Calendar'], ['pay', 'Pay'], ['reports', 'Reports'], ['setup', 'Set up']];
+const EXTRA = { ideas: 'App requests', paid: 'Payments', setup: 'Set up' };
+const ICO = { home: 'M4 11l8-7l8 7v9h-5v-6H9v6H4z', add: 'M12 5v14M5 12h14', calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5', work: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', review: 'M4 5h16v11H4zM8 20h8M9 10l2 2l4-4', pay: 'M12 3v18M16.500 7.500c-1-1.300-2.500-1.800-4.500-1.800c-2.600 0-4.300 1.200-4.300 3c0 4.200 9 2.300 9 6.600c0 1.900-1.800 3.100-4.600 3.100c-2.200 0-4-.7-5-2.200', reports: 'M5 20V11M12 20V4M19 20v-6', more: 'M5 12h.1M12 12h.1M19 12h.1' };
+const ico = n => `<svg class="ico${n === 'more' ? ' fat' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
+const TOOL = (act, name, pic) => `<button type="button" ${act} aria-label="${name}" title="${name}">${pic}</button>`;
+const soundTool = () => TOOL('data-do="quiet"', store.get(QUIET) ? 'Turn sound on' : 'Turn sound off', Kit.icon('note', store.get(QUIET)));
+const ADMIN_TABS = [['review', 'Review'], ['calendar', 'Calendar'], ['pay', 'Pay'], ['reports', 'Reports'], ['more', 'More']];
 function draw(keep) {
   const tabs = S.me.admin ? ADMIN_TABS : KID_TABS;
-  if (!EXTRA[tab] && !tabs.some(t => t[0] === tab)) tab = tabs[0][0];
+  if (!EXTRA[tab] && !tabs.some(t => t[0] === tab) || tab === 'more' || (tab === 'setup' && !S.me.admin) || (tab === 'paid' && S.me.admin)) tab = tabs[0][0];
   // A quiet refresh must not wipe a form that is being filled in.
   if (keep && tab === 'add' && $('#entry')) return;
   const held = app.contains(document.activeElement) ? tapOf(document.activeElement) : null;
   const waiting = S.entries.filter(e => S.me.admin ? e.status === 'Pending' : e.status === 'Question' || (e.status === 'Assigned' && e.date <= S.today)).length;
   const badge = { review: waiting + S.feedback.filter(f => f.status === 'New').length, work: waiting };
   const y = scrollY;
-  app.innerHTML = `<header class="top"><span class="who">${esc(S.me.name)}</span><span class="tools">${tab === 'help' ? '' : `<button data-do="help" data-id="${tab}">Help</button> `}<button data-do="refresh">Refresh</button> <button data-do="signout">Sign out</button></span></header>
-  <main>${oldScript()}${SCREENS[tab]()}</main>
-  <nav class="tabs" aria-label="Main">${tabs.map(([id, name]) => `<button data-do="tab" data-tab="${id}" ${tab === id ? 'aria-current="page"' : ''}>${name}${!S.me.admin && id !== 'work' || !badge[id] ? '' : ` <span class="count">${badge[id]}<span class="sr"> need a look</span></span>`}</button>`).join('')}</nav>`;
+  app.innerHTML = `<header class="top"><span class="who"><span class="app">Chore Pay</span>${esc(S.me.name)}</span><span class="tools">${S.me.admin ? '' : soundTool()}${TOOL('data-k="feedback"', 'Feedback', Kit.icon('talk'))}${TOOL('data-do="help"', 'Help', Kit.icon('help'))}</span></header>
+  <main>${Kit.taskCard()}${SCREENS[tab]()}</main>
+  <nav class="tabs" aria-label="Main">${tabs.map(([id, name]) => `<button data-do="tab" data-tab="${id}" ${id === 'more' ? 'aria-haspopup="dialog"' : ''} ${tab === id || (id === 'more' && EXTRA[tab]) ? 'aria-current="page"' : ''}>${ico(id)}<span>${name}</span>${!S.me.admin && id !== 'work' || !badge[id] ? '' : ` <span class="count">${badge[id]}<span class="sr"> need a look</span></span>`}</button>`).join('')}</nav>`;
   showResults(); nameButtons(app); navRoom();
   document.title = (EXTRA[tab] || tabs.find(t => t[0] === tab)[1]) + ' - Chore Pay';
   if (keep) scrollTo(0, y);
@@ -146,8 +153,7 @@ addEventListener('resize', navRoom);
 function nameButtons(root) {
   root.querySelectorAll('[data-name]').forEach(li => li.querySelectorAll('button').forEach(b => b.setAttribute('aria-label', b.textContent.trim() + ', ' + li.dataset.name)));
 }
-const oldScript = () => S.me.admin && (S.version || 0) < SCRIPT ? '<div class="banner"><h2>Finish the update in Google</h2><p>The app is newer than your Google Sheet script. In Apps Script, paste in the new Code.gs, save, then choose Deploy, Manage deployments, Edit, New version.</p></div>' : '';
-const title = t => `<h1 tabindex="-1">${t}</h1>`;
+const title = t => `<div class="titled"><h1 tabindex="-1">${t}</h1>${Kit.readBtn()}</div>`;
 const noteLine = (t, cls = '') => t ? `<p class="note small ${cls}">${esc(t)}</p>` : '';
 
 const SCREENS = {
@@ -157,7 +163,7 @@ const SCREENS = {
     const asks = S.entries.filter(e => e.status === 'Question'), next = todo();
     const again = [...new Set(newFirst(logged()).map(e => e.workId))].map(id => by(S.work, id)).filter(w => w?.active && rateFor(w.id, S.me.id, S.today)).slice(0, 3);
     return `${title('Hi, ' + esc(S.me.name))}
-    <div class="bank">${pig(money(owed))}<p class="owed">Approved and ready to be paid</p></div>
+    <div class="bank">${pig(money(owed))}<p class="owed" data-read="${money(owed)}, approved and ready to be paid.">Approved and ready to be paid</p></div>
     ${S.feedback.some(f => !f.seen) ? '<div class="banner"><h2>Your app request has an answer</h2><div class="row"><button class="btn" data-do="ideas">See the answer</button></div></div>' : ''}
     ${asks.length ? `<div class="banner"><h2>${asks.length === 1 ? 'One entry needs' : asks.length + ' entries need'} your answer</h2><div class="row"><button class="btn" data-do="tab" data-tab="work">See my work</button></div></div>` : ''}
     ${next.length ? `<h2>Assigned to you</h2>${todoList(next.slice(0, 3))}${next.length > 3 ? `<button class="btn" data-do="tab" data-tab="work">See all ${next.length} assigned</button>` : ''}` : ''}
@@ -165,8 +171,7 @@ const SCREENS = {
     ${again.length ? `<h2>Add again for today</h2><div class="row">${again.map(w => `<button class="btn act" data-do="again" data-id="${esc(w.id)}">${esc(w.name)} ${money(payFor(w))}</button>`).join('')}</div>` : ''}
     <dl class="sums"><div><dt>Waiting for review</dt><dd>${cash(waiting)}</dd></div><div><dt>Paid so far</dt><dd>${cash(sum(S.payments, 'amount'))}</dd></div></dl>
     <h2>Saving for</h2>${goalList(S.goals, true)}${S.goals.length < 5 ? '<button class="btn" data-do="goal">Add a savings goal</button>' : ''}
-    <h2>Latest work</h2>${ledger(newFirst(logged()).slice(0, 4))}
-    <h2>Make this app better</h2><p>Have an idea, or is something not working?</p><div class="row"><button class="btn" data-do="idea">Send a request</button>${S.feedback.length ? '<button class="btn" data-do="ideas">See my requests</button>' : ''}</div>`;
+    <h2>Latest work</h2>${ledger(newFirst(logged()).slice(0, 4))}`;
   },
   add() { return `${title('Add work')}${entryForm(null)}`; },
   work() {
@@ -215,15 +220,10 @@ const SCREENS = {
   },
   ideas() {
     const list = S.feedback.slice().reverse(), isOpen = f => f.status === 'New' || f.status === 'Planned', now = list.filter(isOpen), past = list.filter(f => !isOpen(f));
-    return `${title('App requests')}${S.me.admin ? '' : '<button class="btn main big" data-do="idea">Send a request</button>'}
+    return `${title('App requests')}${S.me.admin ? '' : '<button class="btn main big" type="button" data-k="feedback">Send a request</button>'}
     ${list.length ? '' : `<p class="empty">${S.me.admin ? 'No requests yet. When a child sends one, it shows up on Review.' : 'You haven\'t sent any requests yet.'}</p>`}
     ${now.length ? `<h2>Open</h2><ul class="ledger">${now.map(ideaItem).join('')}</ul>` : ''}${past.length ? `<h2>Finished</h2><ul class="ledger">${past.map(ideaItem).join('')}</ul>` : ''}
     <button class="link" data-do="tab" data-tab="${S.me.admin ? 'review' : 'home'}">Back to ${S.me.admin ? 'Review' : 'Home'}</button>`;
-  },
-  help() {
-    const pages = S.me.admin ? ['review', 'calendar', 'pay', 'reports', 'setup', 'ideas'] : ['home', 'add', 'calendar', 'work', 'paid', 'ideas'];
-    return `${title('Help')}<div class="row">${guideButtons()}</div>${pages.map(p => `<h2>${HELP[p][0]}</h2>${helpList(p)}`).join('')}<h2>${HELP.app[0]}</h2>${helpList('app')}
-    <h2>This app</h2><p class="soft">You have version ${VERSION}.</p><div class="row"><button class="btn" data-do="news">What's new</button><button class="btn act" data-do="checkupdate">Check for updates</button><button class="btn" data-do="install">Put it on your phone</button>${S.me.admin ? '' : `<button class="btn" data-do="quiet" aria-pressed="${!store.get(QUIET)}">${soundText()}</button>`}</div>`;
   }
 };
 /* ---------- App requests ---------- */
@@ -235,13 +235,6 @@ const ideaItem = f => `<li data-name="${esc((S.me.admin ? kid(f.personId) + ', '
 function newIdeas() {
   const fresh = S.feedback.filter(f => f.status === 'New');
   return (fresh.length ? `<h2>New app requests</h2><ul class="ledger">${fresh.map(ideaItem).join('')}</ul>` : '') + (S.feedback.length ? '<button class="link" data-do="ideas">See all app requests</button>' : '') + (fresh.length ? '<h2>Work to review</h2>' : '');
-}
-function ideaSheet() {
-  const id = newId('B');
-  open('Send a request', `<form><fieldset><legend>What is it?</legend><div class="choices">${Object.keys(KIND).map(k => `<label><input type="radio" name="kind" value="${k}" required>${KIND[k]}</label>`).join('')}</div></fieldset>
-  <div><label for="ft">Tell us about it <span class="hint">Say which screen, and what you'd like it to do</span></label><textarea id="ft" name="text" maxlength="500" required></textarea></div>
-  <p class="error" role="alert"></p><button class="btn main big" type="submit">Send request</button></form>`,
-  form => change('sendFeedback', { id, ...Object.fromEntries(new FormData(form)) }, 'Request sent.', errorOf(form)));
 }
 function answerSheet(f) {
   open('Answer this request', `<p><b>${esc(kid(f.personId))}:</b> <span class="said">${esc(f.text)}</span></p><form><fieldset><legend>Your answer</legend><div class="choices">${['Planned', 'Done', 'Declined'].map(k => `<label><input type="radio" name="status" value="${k}" required ${f.status === k ? 'checked' : ''}>${IDEA[k][1]}</label>`).join('')}</div></fieldset>
@@ -266,14 +259,16 @@ const filtering = () => Object.values(F).some(Boolean);
 function filterBar(kinds) {
   const part = { child: () => kidsFilter(F.child), work: () => workFilter(F.work), progress: () => progressFilter(F.progress), method: () => pick('method', 'How it was paid', options(['Cash', 'Check', 'Other'].map(m => [m, m]), F.method, 'All')),
     dates: () => `<div><label for="x-from">From</label><input id="x-from" type="date" name="from" value="${F.from || ''}"></div><div><label for="x-to">To</label><input id="x-to" type="date" name="to" value="${F.to || ''}"></div>` };
-  return `<details class="filters" ${filterOpen ? 'open' : ''}><summary>Filter</summary><form id="filters">${kinds.map(k => part[k]()).join('')}</form></details>
+  return `${tab === 'calendar' ? '' : `<div class="seek"><label class="sr" for="x-q">Search ${tab === 'pay' || tab === 'paid' ? 'payments' : 'work'}</label><input id="x-q" type="search" name="q" form="filters" autocomplete="off" placeholder="Search ${tab === 'pay' || tab === 'paid' ? 'payments' : 'work'}" value="${esc(F.q || '')}"></div>`}<details class="filters" ${filterOpen ? 'open' : ''}><summary>Filter</summary><form id="filters">${kinds.map(k => part[k]()).join('')}</form></details>
   <div class="found"><p id="found" role="status"></p><button class="link" data-do="clear" hidden>Clear filters</button></div>`;
 }
 const resultsBox = () => '<div id="results" class="stack"></div>';
+const has = (...t) => { const q = (F.q || '').trim().toLowerCase(); return !q || q.split(/\s+/).every(w => t.join(' ').toLowerCase().includes(w)); };
+const dateWords = d => `${longDay(d)} ${day(d)} ${day(d, { month: 'numeric', day: 'numeric', year: 'numeric' })}`;
 const inDates = d => (!F.from || d >= F.from) && (!F.to || d <= F.to);
-const fits = e => (!F.child || e.personId === F.child) && (!F.work || e.workId === F.work) && (!F.progress || (F.progress === 'Late' ? late(e) : e.status === F.progress)) && inDates(e.date);
-const paidFits = p => (!F.child || p.personId === F.child) && (!F.method || p.method === F.method) && inDates(p.date);
-const noMatch = '<p class="empty">Nothing matches these filters.</p>';
+const fits = e => (!F.child || e.personId === F.child) && (!F.work || e.workId === F.work) && (!F.progress || (F.progress === 'Late' ? late(e) : e.status === F.progress)) && inDates(e.date) && has(kid(e.personId), e.work, e.note, e.reviewNote, label(e.status), dateWords(e.date), money(e.pay));
+const paidFits = p => (!F.child || p.personId === F.child) && (!F.method || p.method === F.method) && inDates(p.date) && has(kid(p.personId), methodText(p), p.did, p.note, dateWords(p.date), money(p.amount));
+const noMatch = '<p class="empty">Nothing matches. Try a different word or filter.</p>';
 // Redraws only the list, so the filter being changed keeps its place.
 function showResults() {
   const box = $('#results'); if (!box) return;
@@ -368,9 +363,8 @@ function daySheet(d) {
   const add = S.me.admin ? (d >= S.today ? `<button class="btn main" data-do="assign" data-id="${d}">Assign work on this day</button>` : '') : d <= S.today ? `<button class="btn main" data-do="addon" data-id="${d}">Add work for this day</button>` : '';
   open(day(d, { weekday: 'long', month: 'long', day: 'numeric' }), `${filtering() ? '<p class="soft">Showing only what matches your filters.</p>' : ''}${rows ? `<ul class="ledger">${rows}</ul>` : '<p>Nothing on this day.</p>'}<p class="error" role="alert"></p>${add}`);
 }
-const helpList = p => `<ul class="tips">${HELP[p][1].map(t => `<li>${t}</li>`).join('')}</ul>`;
 const HELP = {
-  signin: ['Signing in', ['Type your name the way it was set up in the app, then your code. Capital letters in your name don\'t matter.', 'Children use a 6-digit code. If you forgot yours, ask your parent to set a new one.', 'After 5 wrong tries you have to wait 15 minutes, or longer if it keeps happening.', 'You stay signed in on this phone for 180 days.']],
+  signin: ['Signing in', ['Type your name the way it was set up in the app, then your code. Capital letters in your name don\'t matter.', 'Children use a 6-digit code. If you forgot yours, ask your parent to set a new one.', 'After 5 wrong tries you have to wait 15 minutes, or longer if it keeps happening.', 'You stay signed in on this phone. If you don\'t open the app for 30 days, it asks you to sign in again.']],
   home: ['Home', ['The piggy bank shows money that is approved but not paid to you yet.', '<b>Assigned to you</b> shows work your parent planned. Tap <b>I did it</b> when it\'s done.', '<b>Add again for today</b> logs the same work with one tap.', '<b>Saving for</b> tracks something you want to buy. You type in how much you\'ve saved. Payments don\'t change it by themselves.']],
   add: ['Add work', ['Pick what you did and the date, then tap <b>Add work</b>. The pay is worked out for you.', 'The hours are already set. If yours were different, say so in the note.', 'You can\'t add work for a day that hasn\'t happened yet.']],
   get calendar() { return ['Calendar', S.me.admin ? ['Each day shows the child\'s name. The color and symbol show the progress, and the list under the month explains them.', 'Tap a day for details, or to assign work with the date filled in.', '<b>Assign work</b> can cover several children and repeat daily, weekly or every 2 weeks.', 'To move a session, tap its day, then <b>Edit</b>, and change the date. <b>Remove</b> can take away one date or all later ones too.', '<b>Mark done</b> approves the work yourself, with no review step.', '<b>List</b> shows the month as a list. A <b>$</b> marks a day you paid.'] : ['Each day shows your work. The color and symbol show the progress, and the list under the month explains them.', 'Tap a day for details, or to add work for that day.', '<b>List</b> shows the month as a list. A <b>$</b> marks a day you were paid.']]; },
@@ -380,8 +374,9 @@ const HELP = {
   pay: ['Pay', ['Paying always covers the full approved balance. Work still in review is left out.', 'The app only records the payment. You still hand over the cash or check.', '<b>Undo payment</b> puts the work back to approved and unpaid.']],
   reports: ['Reports', ['Pick a child, kind of work, progress or dates. The report changes right away.', '<b>Print or save as PDF</b> opens your phone\'s print screen. Choose Save as PDF there.', 'Totals include approved and paid work only.']],
   setup: ['Set up', ['<b>Children</b>: changing a name also updates it on all of that child\'s rows in the Google Sheet. They sign in with the new name.', 'Setting a new code signs that child out on every phone.', '<b>Rates</b> have a start date. Work you already approved keeps its old rate.', '<b>Hours each time</b> is what children get for hourly work. Only you can change it.', 'The <b>reminder</b> shows on Review and Pay. Turn on email to get it when the app is closed.']],
-  get ideas() { return ['App requests', S.me.admin ? ['New requests from the children show at the top of Review and count in its red number.', 'Tap <b>Answer</b> to mark one Planned, Done or Not now, with a note. The child sees your answer the next time they open the app.', 'Every request is also kept on the Feedback tab of the Google Sheet.'] : ['Tap <b>Send a request</b> on Home to share an idea or report something that isn\'t working.', 'Only you and your parent can see your requests.', 'When your parent answers, a yellow box shows on Home.', 'You can remove a request until it has an answer.']]; },
-  app: ['Filters and updates', ['Tap <b>Filter</b> to narrow a list or the calendar. The line below it says how many match. Filters clear when you leave the screen.', 'When there is a new version, a yellow box says what it adds. Tap <b>Update now</b>, or <b>Later</b> to wait.', '<b>What\'s new</b>, at the bottom of this page, lists every past update.', 'If something looks out of date, tap <b>Refresh</b>.', 'The colors follow your phone\'s light or dark setting.', 'The app needs an internet connection to load or save work.']]
+  get ideas() { return ['App requests', S.me.admin ? ['New requests from the children show at the top of Review and count in its red number.', 'Tap <b>Answer</b> to mark one Planned, Done or Not now, with a note. The child sees your answer the next time they open the app.', 'The speech bubble at the top is for your own ideas and star rating.'] : ['Tap the speech bubble at the top to share an idea or report something that isn\'t working. You can give the app 1 to 5 stars too.', 'Only you and your parent can see your requests here. A copy without your name helps improve the app.', 'When your parent answers, a yellow box shows on Home.', '<b>More</b>, then <b>App requests</b>, has all of them. You can remove one until it has an answer.']]; },
+  privacy: ['Privacy', ['Names, work and payments are kept in your family\'s own private records. Only your parent and you can see yours.', 'This phone keeps your sign-in, your theme and your star rating.', 'Feedback sends your stars, your comment and the app\'s version. It never sends your name or email. Leave out names and pay amounts.', 'There are no ads or tracking, and the app never connects to a bank.']],
+  app: ['Using the app', ['The search box finds work or payments by child, kind of work, date or note.', 'Tap <b>Filter</b> to narrow a list or the calendar. The line below it says how many match. Filters clear when you leave the screen.', 'When there is a new version, a message at the top shows your version, the new one and the main change. Tap <b>Update now</b>, or <b>Later</b> to wait.', '<b>More</b>, then <b>What\'s new</b>, lists every past update.', 'If something looks out of date, tap <b>More</b>, then <b>Refresh</b>.', '<b>More</b>, then <b>Appearance</b>, has six color themes, including Fantastic, light and dark, four text sizes and high contrast. The colors for approved, waiting and paid never change.', 'The speaker button reads the screen aloud with your phone\'s own voice. It only reads when you tap it.', 'The app needs an internet connection to load or save work.']]
 };
 const payFor = (w, date = S.today) => { const r = rateFor(w.id, S.me.id, date); return r.unit === 'hour' ? Math.round(r.rate * w.hours) : r.rate; };
 const nameOf = e => (S.me.admin ? kid(e.personId) + ', ' : '') + e.work + ', ' + day(e.date);
@@ -620,7 +615,7 @@ const TOUR = {
     ['See what you\'ve earned', '<p>Chore Pay keeps track of your work so you always know how much you\'ve made.</p><ul class="tips"><li>Your pay is worked out for you.</li><li>You can see what\'s approved and what\'s been paid.</li><li>You can save up for something you want.</li></ul>'],
     ['1. Add your work', '<p>Tap <b>Add work</b>, pick what you did and the date. If your parent planned work for you, tap <b>I did it</b> on Home when it\'s done.</p>'],
     ['2. Your parent checks it', '<p>Each entry has a color and a word that tell you where it is. If you see <b>Needs your answer</b>, open <b>My work</b> and tap <b>Answer</b>.</p>'],
-    ['3. Get paid', '<p>Approved money waits in your piggy bank. When you\'re paid, open your payment and watch the coins drop in. <b>Payments</b> keeps the list.</p><p>Have an idea for the app? Tap <b>Send a request</b> on Home.</p>']
+    ['3. Get paid', '<p>Approved money waits in your piggy bank. When you\'re paid, open your payment and watch the coins drop in. <b>Payments</b> keeps the list.</p><p>Have an idea for the app? Tap the speech bubble at the top.</p>']
   ],
   admin: [
     ['No more adding up chore pay', '<p>Your children log their work, and you approve it and pay in one step.</p><ul class="tips"><li>Pay is worked out from the rates you set.</li><li>Everyone sees the same record, so there\'s nothing to argue about.</li><li>Children only see their own work and pay.</li></ul>'],
@@ -648,7 +643,6 @@ function tourCard(i) {
 function welcome() {
   if (!S || party.open || sheet.open) return;
   if (!store.get(tourKey())) tourCard(0);
-  else if (justUpdated && store.get(TOLD) !== VERSION) { justUpdated = false; newsSheet(true); }
 }
 sheet.addEventListener('close', () => { if (touring && S) store.set(tourKey(), '1'); touring = false; });
 party.addEventListener('close', () => setTimeout(welcome, 0));
@@ -684,17 +678,13 @@ async function setupSave(form) {
   if (await change(action, body, '', at)) setupStep(to, said);
 }
 const leave = () => { sheet.close(); draw(true); app.querySelector('h1')?.focus({ preventScroll: true }); };
-const guideButtons = () => S ? wbtn('tour', 'Quick walkthrough', 0) + (S.me.admin ? wbtn('setup', 'Run setup', 0) : '') : '';
 
 /* ---------- Taps ---------- */
-const HELP_TAB = () => { if (sheet.open) sheet.close(); go('help'); };
 const go = t => { tab = t; showAll = false; F = {}; filterOpen = false; addDate = ''; draw(); scrollTo(0, 0); app.querySelector('h1')?.focus(); };
 const DO = {
-  tab: b => go(b.dataset.tab), refresh: () => refresh(), retry: () => refresh(true), all: () => { showAll = true; showResults(); }, close: () => sheet.close(),
+  tab: b => b.dataset.tab === 'more' ? moreSheet() : go(b.dataset.tab), refresh: () => refresh(), retry: () => refresh(true), all: () => { showAll = true; showResults(); }, close: () => sheet.close(),
   signout: () => confirmSheet('Sign out?', 'You will need your name and code to get back in.', 'Sign out', () => signOut()),
-  help: b => { const h = HELP[b.dataset.id] || HELP.app; open('Help: ' + h[0], helpList(b.dataset.id) + (S ? `<div class="row"><button class="btn main" data-do="allhelp">See all help</button>${guideButtons()}</div>` : '')); }, allhelp: HELP_TAB, checkupdate: () => checkUpdate(true), update: applyUpdate,
-  news: () => newsSheet(), install: installSheet, addapp: async () => { const p = installer; installer = null; sheet.close(); if (p) { p.prompt(); await p.userChoice; } }, later: () => change('reminderDone', {}, () => 'Next reminder: ' + longDay(S.reminder.next) + '.'),
-  notnow: () => { putOff = true; $('#update').innerHTML = ''; app.querySelector('h1, h2')?.focus({ preventScroll: true }); },
+  help: helpSheet, more: moreSheet, later: () => change('reminderDone', {}, () => 'Next reminder: ' + longDay(S.reminder.next) + '.'),
   tour: b => tourCard(+b.dataset.id || 0), setup: b => { if (touring) store.set(tourKey(), '1'); touring = false; setupStep(b.dataset.id === '' ? Math.max(0, SETUP.findIndex(x => !x.done())) : +b.dataset.id); }, leave,
   hidesetup: () => { store.set('chorepay.setup', '1'); draw(true); app.querySelector('h1').focus(); },
   invite: async b => { let p = sheet.querySelector('.copied'); if (!p) { p = document.createElement('p'); p.className = 'copied'; p.setAttribute('role', 'status'); b.after(p); }
@@ -702,9 +692,9 @@ const DO = {
   assign: b => assignSheet(b.dataset.id), day: b => daySheet(b.dataset.id), addon: b => { sheet.close(); go('add'); addDate = b.dataset.id; draw(); app.querySelector('h1').focus(); },
   view: b => { asList = b.dataset.id === 'list'; draw(true); },
   month: b => { const n = +b.dataset.id, d = new Date((n ? month : S.today.slice(0, 7)) + '-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); month = d.toISOString().slice(0, 7); showResults(); (app.querySelector(`[data-do=month][data-id="${n}"]`) || app.querySelector('[data-do=month]')).focus(); },
-  clear: () => { if (tab === 'reports') { report = null; draw(true); } else { F = {}; draw(true); } app.querySelector('.filters summary, #x-child')?.focus(); },
+  clear: () => { if (tab === 'reports') { report = null; draw(true); } else { F = {}; draw(true); } app.querySelector('#x-q, .filters summary, #x-child')?.focus(); },
   done: b => doneSheet(by(S.entries, b.dataset.id)), again: b => addAgain(by(S.work, b.dataset.id)), goal: b => goalSheet(by(S.goals, b.dataset.id)),
-  idea: ideaSheet, ideas: showIdeas, answer: b => answerSheet(by(S.feedback, b.dataset.id)),
+  ideas: showIdeas, answer: b => answerSheet(by(S.feedback, b.dataset.id)),
   dropidea: b => { const f = by(S.feedback, b.dataset.id); confirmSheet('Remove this request?', esc(f.text), 'Remove request', at => change('removeFeedback', { id: f.id }, 'Request removed.', at)); },
   dropgoal: b => { const g = by(S.goals, b.dataset.id); sheet.close(); confirmSheet('Remove this goal?', esc(g.name), 'Remove goal', at => change('removeGoal', { id: g.id }, 'Goal removed.', at)); },
   allok: () => { const list = S.entries.filter(e => e.status === 'Pending' && fits(e)).sort(oldFirst); open(`Approve all ${list.length}?`, `<form><div class="scroll">${entryTable(list, true)}</div><p class="error" role="alert"></p><button class="btn main big" type="submit">Approve ${money(sum(list))}</button></form>`, form => change('approveAll', { items: list.map(e => ({ id: e.id, updated: e.updated })) }, `Approved ${list.length} entries.`, errorOf(form))); },
@@ -722,12 +712,12 @@ const DO = {
   undo: b => { const p = by(S.payments, b.dataset.id); confirmSheet('Undo this payment?', `${money(p.amount)} to ${esc(kid(p.personId))} on ${longDay(p.date)}. The work goes back to approved and unpaid.`, 'Undo payment', at => change('undoPayment', { id: p.id }, 'Payment undone.', at)); },
   person: b => personSheet(by(S.people, b.dataset.id)), work: b => workSheet(by(S.work, b.dataset.id)), rmrate: b => change('removeRate', { id: b.dataset.id }, 'Rate removed.', sheet.querySelector('.error')),
   replay: b => celebrate([by(S.payments, b.dataset.id)], false), drop: dropCoins,
-  quiet: b => { const off = !store.get(QUIET); store.set(QUIET, off ? '1' : null); b.textContent = soundText(); b.setAttribute('aria-pressed', !off); },
+  quiet: b => { const off = !store.get(QUIET); store.set(QUIET, off ? '1' : null); if (b.closest('header')) { draw(true); toast(soundText() + '.'); } else { b.textContent = soundText(); b.setAttribute('aria-pressed', !off); } },
   'party-close': () => { party.close(); draw(); }, 'party-did': () => { const p = by(S.payments, party._list[0].id); party.close(); go('paid'); didSheet(p); }
 };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-do]'); if (b && app.contains(b)) lastTap = tapOf(b); if (b && !b.disabled) DO[b.dataset.do]?.(b); });
 document.addEventListener('input', ev => {
-  const form = ev.target.closest('form'); if (!form) return;
+  const form = ev.target.form; if (!form || form.closest('#ksheet')) return;
   if (form.id === 'entry') price(form);
   if (form.id === 'assign') assignPreview(form);
   if (ev.target.name === 'method' && sheet.contains(form)) $('#checkno').hidden = ev.target.value !== 'Check';
@@ -737,7 +727,7 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('toggle', ev => { if (ev.target.classList?.contains('filters') && ev.target.isConnected) filterOpen = ev.target.open; }, true);
 document.addEventListener('submit', async ev => {
-  ev.preventDefault(); const form = ev.target, f = Object.fromEntries(new FormData(form)), at = errorOf(form);
+  if (ev.target.closest('#ksheet')) return; ev.preventDefault(); const form = ev.target, f = Object.fromEntries(new FormData(form)), at = errorOf(form);
   if (form.id === 'report' || form.id === 'filters' || busy) return;
   if (form.dataset.setup) { setupSave(form); return; }
   if (form.id === 'signin') {
@@ -756,68 +746,31 @@ document.addEventListener('submit', async ev => {
     if (await change(old ? 'editEntry' : 'addEntry', { ...f, id: form.dataset.id, updated: old?.updated }, done, at) && !old && !S.me.admin) go('work');
   } else if (submit) submit(form);
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S && Date.now() - loadedAt > 20000) { if (Date.now() - loadedAt > 600000) { F = {}; filterOpen = false; } refresh(true); } if (!document.hidden) checkUpdate(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S && Date.now() - loadedAt > 20000) { if (Date.now() - loadedAt > 600000) { F = {}; filterOpen = false; } refresh(true); } });
 
-/* ---------- App updates ---------- */
-// A new version downloads in the background and waits. "Update now" switches to it, and sw.js then deletes the old saved copy.
-const SW = navigator.serviceWorker;
-let reg = null, checkedAt = 0, updating = false;
-let putOff = false, justUpdated = false, installer = null;
-const parts = v => String(v).split('.').map(Number);
-const newer = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
-// Notes written for one kind of user are shown only to them.
-const notesFor = n => n.items.filter(t => typeof t === 'string' || (S && t[S.me.admin ? 'admin' : 'child'])).map(t => typeof t === 'string' ? t : t.admin || t.child);
-const noteList = n => `<ul class="tips">${notesFor(n).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
-// Asks the waiting version what it adds, so the message can say so before anyone updates.
-const aboutWaiting = () => new Promise(done => { const c = new MessageChannel(); c.port1.onmessage = e => done(e.data); setTimeout(() => done(null), 3000); reg.waiting.postMessage('about', [c.port2]); });
-async function offerUpdate() {
-  const bar = $('#update');
-  if (!reg?.waiting || !SW.controller || bar.firstChild || putOff) return;
-  const next = await aboutWaiting(), fresh = next ? next.notes.filter(n => newer(n.version, VERSION)) : [];
-  if (bar.firstChild || !reg.waiting) return;
-  bar.innerHTML = `<div class="news"><h2>An update is ready</h2>${fresh.length ? `<p>Version ${esc(next.version)} adds:</p>${fresh.map(noteList).join('')}` : ''}</div><div class="row"><button class="btn main" data-do="update">Update now</button><button class="btn" data-do="notnow">Later</button></div>`;
-  if (fresh.length) store.set(TOLD, next.version);
+/* ---------- More, Help and what the shared parts in kit.js need to know ---------- */
+function moreSheet() {
+  const line = (pic, text, act, now) => Kit.row(pic, text, act, now), n = S.feedback.filter(f => S.me.admin ? f.status === 'New' : !f.seen).length, todo = Kit.openTasks().length;
+  Kit.open('More', `<div class="menu">${S.me.admin ? line('gear', 'Set up', 'gosetup', 'Children, rates, reminder') : line('star', 'Payments', 'gopaid', money(sum(S.payments, 'amount')) + ' so far')}
+  ${line('talk', 'App requests', 'goideas', n ? n + ' new' : '')}${S.me.admin ? line('news', 'For you to do', 'tasks', todo ? todo + ' waiting' : 'Nothing') : ''}${line('look', 'Appearance', 'look', Kit.lookName())}${line('walk', 'Walkthrough', 'gotour')}${Kit.installed() ? '' : line('phone', 'Put it on your phone', 'install')}${line('news', 'What’s new', 'news', VERSION)}${line('star', 'Credits', 'credits')}${line('refresh', 'Refresh', 'gorefresh')}${line('out', 'Sign out', 'goout')}</div>`);
 }
-function newsSheet(one) {
-  store.set(TOLD, VERSION);
-  const list = one ? APP.notes.slice(0, 1) : APP.notes;
-  open(one ? 'Chore Pay was updated' : 'What\'s new', list.map(n => `<h3>Version ${esc(n.version)}, ${esc(n.date)}</h3>${noteList(n)}`).join(''));
+const then = f => () => { Kit.close(); f(); };
+Object.assign(Kit.ACTIONS, { gosetup: then(() => go('setup')), gopaid: then(() => go('paid')), goideas: then(showIdeas), gotour: then(() => tourCard(0)), gowizard: then(() => setupStep(0)), gorefresh: then(() => refresh()), goout: then(() => DO.signout()) });
+function helpSheet() {
+  const pages = !S ? ['signin'] : S.me.admin ? ['review', 'calendar', 'pay', 'reports', 'setup', 'ideas'] : ['home', 'add', 'calendar', 'work', 'paid', 'ideas'], here = pages.includes(tab) && S ? tab : pages[0];
+  const list = [here, ...pages.filter(p => p !== here), 'app', 'privacy'].map((p, i) => [HELP[p][0] + (i || !S ? '' : ' (this screen)'), HELP[p][1]]);
+  Kit.help(list, S ? `<div class="duo"><button class="btn main" type="button" data-k="gotour">Walkthrough</button>${S.me.admin ? '<button class="btn" type="button" data-k="gowizard">Run setup</button>' : ''}</div>` : '');
 }
-const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
-function installSheet() {
-  open('Put Chore Pay on your phone', installed() ? '<p>You\'re already using the installed app.</p>' : `${installer ? '<button class="btn main big" data-do="addapp">Install now</button>' : ''}
-  <h3>Android</h3><p>Open this page in Chrome. Tap the menu (three dots), then <b>Add to Home screen</b>, then <b>Install</b>.</p>
-  <h3>iPhone or iPad</h3><p>Open this page in Safari. Tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>
-  <h3>Computer</h3><p>In Chrome or Edge, click the install icon at the right end of the address bar.</p><p class="soft">Then open Chore Pay from its new icon. You may need to sign in once more.</p>`);
-}
-async function startUpdates() {
-  if (!SW) return;
-  SW.addEventListener('controllerchange', () => { if (updating) location.reload(); });
-  try {
-    reg = await SW.register('sw.js', { updateViaCache: 'none' }); checkedAt = Date.now(); offerUpdate();
-    const watch = w => w?.addEventListener('statechange', () => { if (w.state === 'installed') offerUpdate(); });
-    watch(reg.installing); reg.addEventListener('updatefound', () => watch(reg.installing));
-  } catch { /* the app still works without a saved copy */ }
-}
-async function checkUpdate(asked) {
-  if (!reg || (!asked && Date.now() - checkedAt < 60000)) return;
-  checkedAt = Date.now();
-  try {
-    if (asked) putOff = false;
-    await reg.update();
-    if (asked) toast(reg.installing || reg.waiting ? 'A new version is on its way. Watch for the yellow box.' : 'You have the newest version.');
-    offerUpdate();
-  } catch { if (asked) toast('Can\'t check right now. Try again when you\'re online.'); }
-}
-function applyUpdate(b) {
-  updating = true; b.disabled = true; b.textContent = 'Updating…';
-  if (reg?.waiting) reg.waiting.postMessage('update'); else location.reload();
-}
+APP.careful = () => S && !S.me.admin ? 'Your parent sees your comment too, with your name, and can answer it. Leave out pay amounts.' : 'Leave out names and pay amounts.';
+// A child's comment also goes to the parent, who can answer it in the app.
+APP.also = async ({ id, kind, comment }) => { if (!S || S.me.admin) return; S = await send('sendFeedback', { id: 'B-' + id, kind: kind === 'Problem' ? 'Problem' : 'Idea', text: (kind === 'Question' ? 'Question: ' : '') + comment }); loadedAt = Date.now(); draw(true); };
+APP.max = 480;
+APP.redraw = () => { if (S) draw(true); }; APP.resized = navRoom;
+APP.fixed = 'Pay stubs and reports always print in plain black and white.';
+// Things only the admin can do in Google. This one goes away by itself once it's done.
+APP.checks = () => S && (S.version || 0) < SCRIPT ? [{ id: 'script', title: 'Finish the update in Google', url: 'https://script.google.com/home', open: 'Open Apps Script', steps: ['Open the ChorePaySetup project.', 'Paste in the new code and save.', 'Choose Deploy, Manage deployments, Edit, then New version.', 'Come back here and tap Refresh, under More.'] }] : [];
 
 /* ---------- Start ---------- */
-if (store.get(LAST) && store.get(LAST) !== VERSION) { justUpdated = true; toast(`Chore Pay was updated to version ${VERSION}.`); }
-store.set(LAST, VERSION);
-startUpdates();
+Kit.startUpdates(store.get(LAST)); store.set(LAST, null); store.set('chorepay.told', null);
 if (token && /^https?:/.test(URL_)) refresh(true); else drawSignIn();
 })();

@@ -10,7 +10,7 @@ It needs a name and code to sign in. Names, codes and pay records are kept in th
 
 - **Children:** add work, mark assigned work done, see their calendar and payments, set savings goals, and send app requests.
 - **Parent:** review work, assign it ahead of time, set rates, record payments, run reports, and answer app requests.
-- **Everyone:** help on every screen, a walkthrough, update messages, dark mode and screen reader support.
+- **Everyone:** search, searchable help, a walkthrough, star ratings, update messages, six themes, four text sizes, read aloud and screen reader support.
 
 ## Publishing an update
 
@@ -28,7 +28,8 @@ If `version.js` is not changed, phones keep the old copy and see no message.
 | File | What it is |
 | --- | --- |
 | `index.html`, `app.js`, `styles.css` | The app |
-| `version.js` | Version number and what's-new notes |
+| `version.js` | Version number, what's-new notes and any steps for the admin |
+| `kit.js`, `kit.css` | Parts shared with our other apps: feedback, updates, Help, themes, read aloud |
 | `sw.js` | Fast opening and updates |
 | `config.js` | The address of the Google Apps Script web app |
 | `manifest.webmanifest`, `icon-*.png` | Home screen name and icon |

@@ -1,10 +1,33 @@
 // The one place to set the version. For every update, raise "version" and add a note at the top of the list.
 // People see the newest notes when an update is ready, and the whole list under Help > What's new.
+// "main" is the one line people see first when an update is ready.
 // A note can be plain text for everyone, or { admin: '...' } or { child: '...' } for just one kind of user.
 self.APP = {
   id: 'chore-pay',
-  version: '6.0.0',
+  name: 'Chore Pay',
+  version: '6.1.0',
+  url: 'https://jimperry-panda2770.github.io/chore-pay/',
+  // The address that receives feedback. It can only add feedback, never show it.
+  inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
+  // The page that lists our public apps. Credits links to it.
+  more: 'https://jimperry-panda2770.github.io/app-list/',
+  // Things an update needs the admin to do in Google. The admin sees them when the app opens. Never put names or private addresses here.
+  // Example: { id: 'google-sign-in', title: 'Add Google addresses', url: 'https://script.google.com/home', open: 'Open Apps Script', steps: ['First step.', 'Second step.'] }
+  tasks: [
+    { id: 'reinstall-6.1', title: 'Put Chore Pay on each phone again', steps: ['Until now, phones could mix up Chore Pay and Print List. This gives Chore Pay its own place.', 'On each phone, remove the Chore Pay icon. If it asks about deleting data, leave that unticked.', 'Open Chore Pay in Chrome, then use More, Put it on your phone.'] }
+  ],
   notes: [
+    { version: '6.1.0', date: 'December 26, 2026', main: 'Star ratings, search, color themes and read aloud.', items: [
+      'Search your work and payments by date, note or kind of work.',
+      'Six color themes, including Fantastic, in light and dark. Four text sizes and high contrast.',
+      'The speaker button reads the screen aloud.',
+      'Give the app 1 to 5 stars and send ideas from the speech bubble at the top.',
+      { child: 'Payments and your app requests are under More. Your parent still sees and answers your requests.' },
+      { admin: 'Search covers every child. Set up is under More now.' },
+      { admin: 'If an update needs you to do something in Google, a card shows the steps when you open the app.' },
+      'Help has a search box, and shows the version at the top.',
+      'If you don\u2019t open the app for 30 days, it asks you to sign in again.'
+    ] },
     { version: '6.0.0', date: 'December 25, 2026', items: [
       { child: 'Send an idea or report a problem from Home, and see the answer in the app.' },
       { admin: 'Children can send app requests. New ones show on Review, where you can answer them.' },
