@@ -5,12 +5,13 @@
 self.APP = {
   id: 'chore-pay',
   name: 'Chore Pay',
-  version: '7.0.0',
+  version: '7.0.1',
   url: 'https://jimperry-panda2770.github.io/chore-pay/',
   // The address that receives feedback. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
   // The page that lists our public apps. Credits links to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
+  thanks: 'Read aloud icon by Microsoft, from Fluent System Icons.',
   // Things an update needs the admin to do in Google. The admin sees them when the app opens. Never put names or private addresses here.
   // Example: { id: 'google-sign-in', title: 'Add Google addresses', url: 'https://script.google.com/home', open: 'Open Apps Script', steps: ['First step.', 'Second step.'] }
   tasks: [
@@ -18,6 +19,9 @@ self.APP = {
     { id: 'reinstall-6.1', title: 'Put Chore Pay on each phone again', steps: ['Until now, phones could mix up Chore Pay and Print List. This gives Chore Pay its own place.', 'On each phone, remove the Chore Pay icon. If it asks about deleting data, leave that unticked.', 'Open Chore Pay in Chrome, then use More, Put it on your phone.'] }
   ],
   notes: [
+    { version: '7.0.1', date: 'December 26, 2026', main: 'A clearer read aloud button.', items: [
+      'The read aloud button is now a letter A with sound waves, so it doesn\u2019t look like a volume switch.'
+    ] },
     { version: '7.0.0', date: 'December 26, 2026', main: 'Sign in with Google.', items: [
       { child: 'You can sign in with Google once your parent adds your address. Your code still works.' },
       { admin: 'Sign in with Google. Add your own address and each child\u2019s under More, Set up. Only people you list can get in.' },
