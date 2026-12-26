@@ -1,13 +1,16 @@
-// Change this number whenever any website file changes. It is what tells phones there is an update.
-const VERSION = 5;
-const CACHE = 'chore-pay-v' + VERSION;
+// The version comes from version.js. Raising it there is what tells phones there is an update.
+importScripts('version.js');
+const CACHE = 'chore-pay-v' + self.APP.version;
 // The app's own files are kept on the phone so it opens fast. Pay data is never stored here.
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'version.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
   // Versions 1 and 2 had no Update now button, so replace those right away.
   .then(() => caches.keys()).then(keys => { if (keys.some(k => k === 'chore-pay-v1' || k === 'chore-pay-v2')) return self.skipWaiting(); })));
 // The new version waits until someone taps Update now.
-self.addEventListener('message', e => { if (e.data === 'update') self.skipWaiting(); });
+self.addEventListener('message', e => {
+  if (e.data === 'about') e.ports[0].postMessage(self.APP);
+  if (e.data === 'update') self.skipWaiting();
+});
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   // Clear this app's old copies only: other apps on the same GitHub address have their own.
   .then(keys => Promise.all(keys.filter(k => k.startsWith('chore-pay-') && k !== CACHE).map(k => caches.delete(k))))

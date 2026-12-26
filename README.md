@@ -1,65 +1,77 @@
-# Chore Pay setup
+# Chore Pay
 
-Allow about 20 minutes, on a computer. Your children don't need Google accounts.
+A family app for tracking chores and pay. Children log their work on their own phones, a parent reviews and pays it, and everyone sees the same record.
 
-- `google-sheet/` goes into your private Google Sheet. **Never upload this folder to GitHub.** `History.gs` holds private pay records.
-- `website/` goes on GitHub Pages. It holds no names or pay.
+**App:** https://jimperry-panda2770.github.io/chore-pay/
 
-## 1. Make the Google Sheet
+It needs a name and code to sign in. Names, codes and pay records are kept in the family's private Google Sheet, never in this repository. The app only records payments. It doesn't connect to a bank.
 
-1. Create a blank Google Sheet named **Chore Pay**. Keep it private and don't share it.
-2. In **File > Settings**, check that the time zone is Eastern.
-3. Open **Extensions > Apps Script**. Delete what is in `Code.gs` and paste in all of `google-sheet/Code.gs`.
-4. Select **+** next to Files, choose **Script**, name it `History`, and paste in all of `google-sheet/History.gs`.
-5. Save, then reload the Google Sheet tab. A **Chore Pay** menu appears after a few seconds.
-6. Run the menu items in order:
-   1. **Set up the sheet.** Google asks for permission the first time. Because you wrote this script for yourself, it may warn that the app isn't verified. Choose **Advanced**, then continue. If nothing happens after you allow it, run the item again.
-   2. **Set my admin name and passcode.** Use at least 8 characters.
-   3. **Import time card history.** Check that the totals it shows match your old time card.
+## What it does
 
-## 2. Turn on the web address
+- **Children:** add work, mark assigned work done, see their calendar and payments, set savings goals, and send app requests.
+- **Parent:** review work, assign it ahead of time, set rates, record payments, run reports, and answer app requests.
+- **Everyone:** help on every screen, a walkthrough, update messages, dark mode and screen reader support.
+
+## Publishing an update
+
+1. Open `version.js`. Raise the version number (for example `6.0.0` to `6.1.0`) and add a note at the top of the list saying what changed.
+2. If the update needs a new `Code.gs`, deploy that first. See "Updating the script" below.
+3. Upload every changed file **together with `version.js`** in one commit to **main**. Start the commit title with the version, such as `v6.1.0: Add weekly totals`, and summarize the changes in the description.
+4. People see "An update is ready" with your notes. It installs when they tap **Update now**.
+
+If `version.js` is not changed, phones keep the old copy and see no message.
+
+**Never replace `config.js` when updating.** It holds this family's web app address.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `index.html`, `app.js`, `styles.css` | The app |
+| `version.js` | Version number and what's-new notes |
+| `sw.js` | Fast opening and updates |
+| `config.js` | The address of the Google Apps Script web app |
+| `manifest.webmanifest`, `icon-*.png` | Home screen name and icon |
+
+The Google script, `Code.gs`, is kept in the Google Sheet and is not in this repository. **Never upload names, pay records or a history import file here.** Deleted files stay visible in a public repository's history.
+
+## First-time setup
+
+### 1. Google Sheet
+
+1. Create a blank Google Sheet named **Chore Pay** and keep it private. In **File > Settings**, set your time zone.
+2. Open **Extensions > Apps Script**. Replace everything in `Code.gs` with the Chore Pay script, then save.
+3. In the toolbar, choose **onOpen** from the list of functions and click **Run**. Approve the permissions Google asks for. Google may warn that the app isn't verified, because it is your own private script. Choose **Advanced**, then continue.
+4. Go back to the Google Sheet. In the **Chore Pay** menu, run **1. Set up the sheet**, then **2. Set my admin name and passcode**. Step 3 is only for importing an old time card, and is not needed.
+
+### 2. Web address
 
 1. In Apps Script, choose **Deploy > New deployment**, then the gear, then **Web app**.
-2. Set **Execute as** to **Me** and **Who has access** to **Anyone**.
-   "Anyone" lets phones without Google accounts reach the sign-in. No pay data is sent without a correct name and code.
-3. Choose **Deploy** and copy the address ending in `/exec`.
+2. Set **Execute as** to **Me** and **Who has access** to **Anyone**. This lets phones reach the sign-in. No names or pay are sent without a correct name and code.
+3. Click **Deploy** and copy the address ending in `/exec`. Opened in a browser, it should say "Chore Pay is running."
+4. Put that address in `config.js`, between the quotes.
 
-## 3. Put the app on GitHub Pages
+### 3. Website
 
-1. Open `website/config.js` and paste the address between the quotes.
-2. Create a new repository, such as `chore-pay`, and upload the files **inside** `website/`.
-3. In **Settings > Pages**, publish from the `main` branch. After a minute or two you get the app's address.
+In this repository, open **Settings > Pages**. Choose **Deploy from a branch**, the **main** branch and the **/ (root)** folder, then **Save**.
 
-## 4. Set up the phones
+### 4. Phones
 
-1. Open the app's address in Chrome on your phone and sign in.
-2. The setup wizard walks you through work, rates, children and reminders. If you imported history, go to **Set up**, edit the imported child's name if you like, and set a 6-digit code.
-3. On each phone, open the address in Chrome, then choose **menu > Add to Home screen > Install**. Sign in once; it lasts 180 days.
+1. Open the app and sign in with the admin name and passcode. The setup wizard covers work, rates, children and reminders.
+2. On each phone, open the app's address and tap **Put this app on your phone** for the steps. Each child signs in with their name and 6-digit code.
 
-## Updating to version 5
+## Updating the script
 
-1. On GitHub, upload `app.js`, `styles.css`, `sw.js` and `README.md` to your `chore-pay` repository, replacing the old ones.
-2. **Don't replace `config.js`.** It holds your address.
-3. On each phone, open the app and tap **Update now** when the yellow bar appears.
+1. In Apps Script, replace everything in `Code.gs` and save.
+2. Choose **Deploy > Manage deployments**, click the pencil, choose **New version**, then **Deploy**. Don't use **New deployment**, because that changes the address.
 
-The Google script does not change in this version.
+New tabs and columns are added to the Google Sheet the first time a phone connects.
 
-New in version 5: a quick walkthrough for children and for you, a setup wizard, dark mode that follows the phone, and better layouts for large text.
+## Good to know
 
-## How it works
-
-- **Hours:** Speech is 0.5 hours and Class is 1 hour. Change them under **Set up > Edit**. A change applies to new work only. Only you can enter different hours for a single entry.
-
-- **Rates:** each rate has a start date. Work uses the rate for the day it was done, and approving it locks that amount in.
-- **Paying:** pays the full approved balance. Entries still in review are not included.
-- **Mistakes:** "Undo payment" puts the work back to approved and unpaid.
+- **Rates** have a start date. Approving work locks in its rate.
 - **Lost phone or forgotten code:** set a new code. That signs out every phone using the old one.
 - **Wrong codes:** five wrong tries lock that name for 15 minutes, and longer each time after that.
-- **Admin passcode locked or forgotten:** set a new one from the Google Sheet menu.
-- **Backup:** the Google Sheet is the record. **File > Make a copy** saves a backup.
-- **Editing the Google Sheet by hand:** don't rename tabs or column headings, or change the ID columns.
-
-## Changing the code later
-
-- **Code.gs:** after saving, use **Deploy > Manage deployments > Edit > New version**. A brand-new deployment would change the address.
-- **Website files:** upload the changed files to GitHub.
+- **Forgotten admin passcode:** set a new one from the **Chore Pay** menu in the Google Sheet.
+- **Backup:** in the Google Sheet, choose **File > Make a copy**.
+- **Editing the Google Sheet by hand:** don't rename tabs, move columns, change headings or edit the ID columns.

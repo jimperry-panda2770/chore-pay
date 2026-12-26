@@ -213,3 +213,10 @@ dialog h2:focus { outline: none; }
 .copied { font-weight: 700; }
 #report-out th, #report-out td:not(.money) { overflow-wrap: anywhere; }
 @media (max-height: 420px) { nav.tabs { position: static; } }
+
+/* App requests, update message and high contrast */
+.said { white-space: pre-wrap; overflow-wrap: anywhere; }
+#update { max-height: 70vh; overflow-y: auto; }
+#update .row { margin-top: 0; }
+.news p { margin: .2rem 0 .4rem; }
+@media (forced-colors: active) { .tag, .chip, .btn, .payday, .count { border: 1px solid; } .switch .btn[aria-pressed=true], nav.tabs button[aria-current] { outline: 3px solid Highlight; outline-offset: -3px; } }

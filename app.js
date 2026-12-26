@@ -1,9 +1,9 @@
 'use strict';
 (() => {
-const VERSION = 5; // keep in step with sw.js
-const SCRIPT = 3; // the oldest Code.gs version this app works with
+const VERSION = self.APP.version; // set in version.js
+const SCRIPT = 6; // the oldest Code.gs version this app works with
 const URL_ = window.CHORE_PAY_URL || '';
-const KEY = 'chorepay.token', QUIET = 'chorepay.quiet', LAST = 'chorepay.version';
+const KEY = 'chorepay.token', QUIET = 'chorepay.quiet', LAST = 'chorepay.version', TOLD = 'chorepay.told';
 const store = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* storage blocked */ } }
@@ -34,6 +34,7 @@ const rateText = r => money(r.rate) + (r.unit === 'hour' ? ' per hour' : ' flat'
 const methodText = p => p.method + (p.check ? ' #' + p.check : '');
 const oldFirst = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
 const newFirst = list => list.slice().sort(oldFirst).reverse();
+const soundText = () => store.get(QUIET) ? 'Sound is off' : 'Sound is on';
 function toast(t) { const el = $('#toast'); el.textContent = t; clearTimeout(toast.t); toast.t = setTimeout(() => { el.textContent = ''; }, 4500); }
 
 function rateFor(workId, personId, date) {
@@ -55,6 +56,7 @@ async function send(action, body = {}) {
   if (!r.ok) { if (r.signOut) { signOut(); } throw new Error(r.error); }
   const state = r.data.state || r.data;
   state.goals ||= [];
+  state.feedback ||= [];
   return r.data;
 }
 function setBusy(on) { busy = on; document.body.classList.toggle('busy', on); document.querySelectorAll('button[type=submit], .act').forEach(b => { b.disabled = on; }); }
@@ -112,26 +114,28 @@ function drawSignIn() {
   app.innerHTML = `<main class="signin">${pig('')}<h1>Chore Pay</h1>
   <form id="signin"><div><label for="si-name">Name</label><input id="si-name" name="name" autocomplete="username" autocapitalize="words" required></div>
   <div><label for="si-code">Code</label><input id="si-code" name="code" type="password" autocomplete="current-password" required></div>
-  <p class="error" role="alert"></p><button class="btn main big" type="submit">Sign in</button></form><p class="center"><button class="link" data-do="help" data-id="signin">Help with signing in</button></p></main>`;
+  <p class="error" role="alert"></p><button class="btn main big" type="submit">Sign in</button></form><p class="center"><button class="link" data-do="help" data-id="signin">Help with signing in</button>${installed() ? '' : '<br><button class="link" data-do="install">Put this app on your phone</button>'}</p></main>`;
 }
 
 /* ---------- Drawing screens ---------- */
 const KID_TABS = [['home', 'Home'], ['add', 'Add work'], ['calendar', 'Calendar'], ['work', 'My work'], ['paid', 'Payments']];
+// Screens opened from a button instead of the bar at the bottom.
+const EXTRA = { help: 'Help', ideas: 'App requests' };
 const ADMIN_TABS = [['review', 'Review'], ['calendar', 'Calendar'], ['pay', 'Pay'], ['reports', 'Reports'], ['setup', 'Set up']];
 function draw(keep) {
   const tabs = S.me.admin ? ADMIN_TABS : KID_TABS;
-  if (tab !== 'help' && !tabs.some(t => t[0] === tab)) tab = tabs[0][0];
+  if (!EXTRA[tab] && !tabs.some(t => t[0] === tab)) tab = tabs[0][0];
   // A quiet refresh must not wipe a form that is being filled in.
   if (keep && tab === 'add' && $('#entry')) return;
   const held = app.contains(document.activeElement) ? tapOf(document.activeElement) : null;
   const waiting = S.entries.filter(e => S.me.admin ? e.status === 'Pending' : e.status === 'Question' || (e.status === 'Assigned' && e.date <= S.today)).length;
-  const badge = { review: waiting, work: waiting };
+  const badge = { review: waiting + S.feedback.filter(f => f.status === 'New').length, work: waiting };
   const y = scrollY;
   app.innerHTML = `<header class="top"><span class="who">${esc(S.me.name)}</span><span class="tools">${tab === 'help' ? '' : `<button data-do="help" data-id="${tab}">Help</button> `}<button data-do="refresh">Refresh</button> <button data-do="signout">Sign out</button></span></header>
   <main>${oldScript()}${SCREENS[tab]()}</main>
   <nav class="tabs" aria-label="Main">${tabs.map(([id, name]) => `<button data-do="tab" data-tab="${id}" ${tab === id ? 'aria-current="page"' : ''}>${name}${!S.me.admin && id !== 'work' || !badge[id] ? '' : ` <span class="count">${badge[id]}<span class="sr"> need a look</span></span>`}</button>`).join('')}</nav>`;
   showResults(); nameButtons(app); navRoom();
-  document.title = (tab === 'help' ? 'Help' : tabs.find(t => t[0] === tab)[1]) + ' - Chore Pay';
+  document.title = (EXTRA[tab] || tabs.find(t => t[0] === tab)[1]) + ' - Chore Pay';
   if (keep) scrollTo(0, y);
   if (held) focusOn(held);
 }
@@ -154,13 +158,15 @@ const SCREENS = {
     const again = [...new Set(newFirst(logged()).map(e => e.workId))].map(id => by(S.work, id)).filter(w => w?.active && rateFor(w.id, S.me.id, S.today)).slice(0, 3);
     return `${title('Hi, ' + esc(S.me.name))}
     <div class="bank">${pig(money(owed))}<p class="owed">Approved and ready to be paid</p></div>
+    ${S.feedback.some(f => !f.seen) ? '<div class="banner"><h2>Your app request has an answer</h2><div class="row"><button class="btn" data-do="ideas">See the answer</button></div></div>' : ''}
     ${asks.length ? `<div class="banner"><h2>${asks.length === 1 ? 'One entry needs' : asks.length + ' entries need'} your answer</h2><div class="row"><button class="btn" data-do="tab" data-tab="work">See my work</button></div></div>` : ''}
     ${next.length ? `<h2>Assigned to you</h2>${todoList(next.slice(0, 3))}${next.length > 3 ? `<button class="btn" data-do="tab" data-tab="work">See all ${next.length} assigned</button>` : ''}` : ''}
     <button class="btn main big" data-do="tab" data-tab="add">Add work</button>
     ${again.length ? `<h2>Add again for today</h2><div class="row">${again.map(w => `<button class="btn act" data-do="again" data-id="${esc(w.id)}">${esc(w.name)} ${money(payFor(w))}</button>`).join('')}</div>` : ''}
     <dl class="sums"><div><dt>Waiting for review</dt><dd>${cash(waiting)}</dd></div><div><dt>Paid so far</dt><dd>${cash(sum(S.payments, 'amount'))}</dd></div></dl>
     <h2>Saving for</h2>${goalList(S.goals, true)}${S.goals.length < 5 ? '<button class="btn" data-do="goal">Add a savings goal</button>' : ''}
-    <h2>Latest work</h2>${ledger(newFirst(logged()).slice(0, 4))}`;
+    <h2>Latest work</h2>${ledger(newFirst(logged()).slice(0, 4))}
+    <h2>Make this app better</h2><p>Have an idea, or is something not working?</p><div class="row"><button class="btn" data-do="idea">Send a request</button>${S.feedback.length ? '<button class="btn" data-do="ideas">See my requests</button>' : ''}</div>`;
   },
   add() { return `${title('Add work')}${entryForm(null)}`; },
   work() {
@@ -172,7 +178,7 @@ const SCREENS = {
     return `${title('My payments')}<dl class="sums"><div><dt>Paid so far</dt><dd>${cash(sum(S.payments, 'amount'))}</dd></div><div><dt>Payments</dt><dd>${S.payments.length}</dd></div></dl>${S.payments.length ? filterBar(['method', 'dates']) : ''}${resultsBox()}`;
   },
   review() {
-    return `${title('Review work')}${setupCard()}${reminder()}${filterBar(['child', 'work', 'progress', 'dates'])}${resultsBox()}`;
+    return `${title('Review work')}${setupCard()}${reminder()}${newIdeas()}${filterBar(['child', 'work', 'progress', 'dates'])}${resultsBox()}`;
   },
   calendar() {
     return `${title('Calendar')}<button class="btn main big" data-do="${S.me.admin ? 'assign' : 'tab'}" data-tab="add">${S.me.admin ? 'Assign work' : 'Add work'}</button>
@@ -207,12 +213,47 @@ const SCREENS = {
     <div><label for="n">Next reminder</label><input id="n" name="next" type="date" value="${esc(S.reminder.next)}" required></div></div>
     <label class="check"><input type="checkbox" name="email" ${S.reminder.email ? 'checked' : ''}><span>Also email me when it's due</span></label><p class="error" role="alert"></p><button class="btn main" type="submit">Save reminder</button></form>`;
   },
+  ideas() {
+    const list = S.feedback.slice().reverse(), isOpen = f => f.status === 'New' || f.status === 'Planned', now = list.filter(isOpen), past = list.filter(f => !isOpen(f));
+    return `${title('App requests')}${S.me.admin ? '' : '<button class="btn main big" data-do="idea">Send a request</button>'}
+    ${list.length ? '' : `<p class="empty">${S.me.admin ? 'No requests yet. When a child sends one, it shows up on Review.' : 'You haven\'t sent any requests yet.'}</p>`}
+    ${now.length ? `<h2>Open</h2><ul class="ledger">${now.map(ideaItem).join('')}</ul>` : ''}${past.length ? `<h2>Finished</h2><ul class="ledger">${past.map(ideaItem).join('')}</ul>` : ''}
+    <button class="link" data-do="tab" data-tab="${S.me.admin ? 'review' : 'home'}">Back to ${S.me.admin ? 'Review' : 'Home'}</button>`;
+  },
   help() {
-    const pages = S.me.admin ? ['review', 'calendar', 'pay', 'reports', 'setup'] : ['home', 'add', 'calendar', 'work', 'paid'];
+    const pages = S.me.admin ? ['review', 'calendar', 'pay', 'reports', 'setup', 'ideas'] : ['home', 'add', 'calendar', 'work', 'paid', 'ideas'];
     return `${title('Help')}<div class="row">${guideButtons()}</div>${pages.map(p => `<h2>${HELP[p][0]}</h2>${helpList(p)}`).join('')}<h2>${HELP.app[0]}</h2>${helpList('app')}
-    <p class="soft">You have version ${VERSION}.</p><button class="btn act" data-do="checkupdate">Check for updates</button>`;
+    <h2>This app</h2><p class="soft">You have version ${VERSION}.</p><div class="row"><button class="btn" data-do="news">What's new</button><button class="btn act" data-do="checkupdate">Check for updates</button><button class="btn" data-do="install">Put it on your phone</button>${S.me.admin ? '' : `<button class="btn" data-do="quiet" aria-pressed="${!store.get(QUIET)}">${soundText()}</button>`}</div>`;
   }
 };
+/* ---------- App requests ---------- */
+const IDEA = { New: ['Pending', 'Waiting for an answer'], Planned: ['Assigned', 'Planned'], Done: ['Approved', 'Done'], Declined: ['Denied', 'Not now'] };
+const KIND = { Idea: 'Idea', Problem: 'Something isn\'t working' };
+const ideaItem = f => `<li data-name="${esc((S.me.admin ? kid(f.personId) + ', ' : '') + f.text.slice(0, 60))}"><h3>${S.me.admin ? esc(kid(f.personId)) + ': ' : ''}${esc(KIND[f.kind] || f.kind)}</h3><p class="small soft">${longDay(f.date)}</p><p class="note said">${esc(f.text)}</p>
+  <p class="tag ${IDEA[f.status][0]}">${IDEA[f.status][1]}</p>${f.reply ? `<p class="note small from-admin said">${S.me.admin ? 'You wrote: ' : ''}${esc(f.reply)}</p>` : ''}
+  ${S.me.admin ? `<div class="row"><button class="btn ${f.status === 'New' ? 'main' : ''}" data-do="answer" data-id="${esc(f.id)}">${f.status === 'New' ? 'Answer' : 'Change answer'}</button></div>` : f.status === 'New' ? `<div class="row"><button class="btn danger" data-do="dropidea" data-id="${esc(f.id)}">Remove</button></div>` : ''}</li>`;
+function newIdeas() {
+  const fresh = S.feedback.filter(f => f.status === 'New');
+  return (fresh.length ? `<h2>New app requests</h2><ul class="ledger">${fresh.map(ideaItem).join('')}</ul>` : '') + (S.feedback.length ? '<button class="link" data-do="ideas">See all app requests</button>' : '') + (fresh.length ? '<h2>Work to review</h2>' : '');
+}
+function ideaSheet() {
+  const id = newId('B');
+  open('Send a request', `<form><fieldset><legend>What is it?</legend><div class="choices">${Object.keys(KIND).map(k => `<label><input type="radio" name="kind" value="${k}" required>${KIND[k]}</label>`).join('')}</div></fieldset>
+  <div><label for="ft">Tell us about it <span class="hint">Say which screen, and what you'd like it to do</span></label><textarea id="ft" name="text" maxlength="500" required></textarea></div>
+  <p class="error" role="alert"></p><button class="btn main big" type="submit">Send request</button></form>`,
+  form => change('sendFeedback', { id, ...Object.fromEntries(new FormData(form)) }, 'Request sent.', errorOf(form)));
+}
+function answerSheet(f) {
+  open('Answer this request', `<p><b>${esc(kid(f.personId))}:</b> <span class="said">${esc(f.text)}</span></p><form><fieldset><legend>Your answer</legend><div class="choices">${['Planned', 'Done', 'Declined'].map(k => `<label><input type="radio" name="status" value="${k}" required ${f.status === k ? 'checked' : ''}>${IDEA[k][1]}</label>`).join('')}</div></fieldset>
+  <div><label for="fr">Note <span class="hint">They will see this. Needed for Not now.</span></label><textarea id="fr" name="reply" maxlength="500">${esc(f.reply)}</textarea></div>
+  <p class="error" role="alert"></p><button class="btn main big" type="submit">Send answer</button></form>`,
+  form => change('answerFeedback', { id: f.id, updated: f.updated, ...Object.fromEntries(new FormData(form)) }, 'Answer sent.', errorOf(form)));
+}
+function showIdeas() {
+  go('ideas');
+  if (!S.me.admin && S.feedback.some(f => !f.seen)) { S.feedback.forEach(f => { f.seen = true; }); send('seenFeedback').catch(() => {}); }
+}
+
 /* ---------- Filters and the lists they change ---------- */
 const PROGRESS = { Assigned: 'Assigned', Late: 'Past due', Pending: 'Waiting for review', Question: 'Needs an answer', Approved: 'Approved, not paid', Paid: 'Paid', Denied: 'Not approved' };
 const PROGRESS_ON = { review: ['Pending', 'Question', 'Approved', 'Denied'], reports: ['Approved', 'Paid'] };
@@ -339,7 +380,8 @@ const HELP = {
   pay: ['Pay', ['Paying always covers the full approved balance. Work still in review is left out.', 'The app only records the payment. You still hand over the cash or check.', '<b>Undo payment</b> puts the work back to approved and unpaid.']],
   reports: ['Reports', ['Pick a child, kind of work, progress or dates. The report changes right away.', '<b>Print or save as PDF</b> opens your phone\'s print screen. Choose Save as PDF there.', 'Totals include approved and paid work only.']],
   setup: ['Set up', ['<b>Children</b>: changing a name also updates it on all of that child\'s rows in the Google Sheet. They sign in with the new name.', 'Setting a new code signs that child out on every phone.', '<b>Rates</b> have a start date. Work you already approved keeps its old rate.', '<b>Hours each time</b> is what children get for hourly work. Only you can change it.', 'The <b>reminder</b> shows on Review and Pay. Turn on email to get it when the app is closed.']],
-  app: ['Filters and updates', ['Tap <b>Filter</b> to narrow a list or the calendar. The line below it says how many match. Filters clear when you leave the screen.', 'When there is a new version, a yellow bar appears at the top. Tap <b>Update now</b>.', 'If something looks out of date, tap <b>Refresh</b>.', 'The colors follow your phone\'s light or dark setting.', 'The app needs an internet connection to load or save work.']]
+  get ideas() { return ['App requests', S.me.admin ? ['New requests from the children show at the top of Review and count in its red number.', 'Tap <b>Answer</b> to mark one Planned, Done or Not now, with a note. The child sees your answer the next time they open the app.', 'Every request is also kept on the Feedback tab of the Google Sheet.'] : ['Tap <b>Send a request</b> on Home to share an idea or report something that isn\'t working.', 'Only you and your parent can see your requests.', 'When your parent answers, a yellow box shows on Home.', 'You can remove a request until it has an answer.']]; },
+  app: ['Filters and updates', ['Tap <b>Filter</b> to narrow a list or the calendar. The line below it says how many match. Filters clear when you leave the screen.', 'When there is a new version, a yellow box says what it adds. Tap <b>Update now</b>, or <b>Later</b> to wait.', '<b>What\'s new</b>, at the bottom of this page, lists every past update.', 'If something looks out of date, tap <b>Refresh</b>.', 'The colors follow your phone\'s light or dark setting.', 'The app needs an internet connection to load or save work.']]
 };
 const payFor = (w, date = S.today) => { const r = rateFor(w.id, S.me.id, date); return r.unit === 'hour' ? Math.round(r.rate * w.hours) : r.rate; };
 const nameOf = e => (S.me.admin ? kid(e.personId) + ', ' : '') + e.work + ', ' + day(e.date);
@@ -551,7 +593,7 @@ function celebrateNew() {
 function celebrate(list, isNew) {
   const total = sum(list, 'amount');
   party.innerHTML = `<h2 id="party-title" tabindex="-1">${isNew ? 'You got paid!' : 'Your payment'}</h2><div class="stage">${pig('')}</div><p id="party-text" role="status">Tap to drop it in your piggy bank.</p>
-  <button class="btn main big" data-do="drop">Open my payment</button><button class="btn" data-do="quiet" aria-pressed="${!!store.get(QUIET)}">${store.get(QUIET) ? 'Sound is off' : 'Sound is on'}</button>`;
+  <button class="btn main big" data-do="drop">Open my payment</button><button class="btn" data-do="quiet" aria-pressed="${!store.get(QUIET)}">${soundText()}</button>`;
   party.dataset.total = total; party._list = list; party._new = isNew;
   if (!party.open) party.showModal();
 }
@@ -578,11 +620,11 @@ const TOUR = {
     ['See what you\'ve earned', '<p>Chore Pay keeps track of your work so you always know how much you\'ve made.</p><ul class="tips"><li>Your pay is worked out for you.</li><li>You can see what\'s approved and what\'s been paid.</li><li>You can save up for something you want.</li></ul>'],
     ['1. Add your work', '<p>Tap <b>Add work</b>, pick what you did and the date. If your parent planned work for you, tap <b>I did it</b> on Home when it\'s done.</p>'],
     ['2. Your parent checks it', '<p>Each entry has a color and a word that tell you where it is. If you see <b>Needs your answer</b>, open <b>My work</b> and tap <b>Answer</b>.</p>'],
-    ['3. Get paid', '<p>Approved money waits in your piggy bank. When you\'re paid, open your payment and watch the coins drop in. <b>Payments</b> keeps the list.</p>']
+    ['3. Get paid', '<p>Approved money waits in your piggy bank. When you\'re paid, open your payment and watch the coins drop in. <b>Payments</b> keeps the list.</p><p>Have an idea for the app? Tap <b>Send a request</b> on Home.</p>']
   ],
   admin: [
     ['No more adding up chore pay', '<p>Your children log their work, and you approve it and pay in one step.</p><ul class="tips"><li>Pay is worked out from the rates you set.</li><li>Everyone sees the same record, so there\'s nothing to argue about.</li><li>Children only see their own work and pay.</li></ul>'],
-    ['1. Review', '<p>New work waits on <b>Review</b>. Approve it, ask a question, or deny it with a reason.</p>'],
+    ['1. Review', '<p>New work waits on <b>Review</b>. Approve it, ask a question, or deny it with a reason. Ideas your children send about the app show up here too.</p>'],
     ['2. Plan ahead', '<p>On <b>Calendar</b>, tap <b>Assign work</b> to give someone a job for today or later. It can repeat.</p>'],
     ['3. Pay', '<p><b>Pay</b> shows what you owe each child. Hand over the money, then record it here. They get a piggy bank surprise next time they open the app.</p>'],
     ['4. Look back', '<p><b>Reports</b> shows any dates, child or kind of work. Print it, save it as a PDF, or download a spreadsheet.</p>']
@@ -603,7 +645,11 @@ function tourCard(i) {
   touring = true;
 }
 // Opens once for each person on each phone. A new payment always comes first.
-function welcome() { if (S && !party.open && !sheet.open && !store.get(tourKey())) tourCard(0); }
+function welcome() {
+  if (!S || party.open || sheet.open) return;
+  if (!store.get(tourKey())) tourCard(0);
+  else if (justUpdated && store.get(TOLD) !== VERSION) { justUpdated = false; newsSheet(true); }
+}
 sheet.addEventListener('close', () => { if (touring && S) store.set(tourKey(), '1'); touring = false; });
 party.addEventListener('close', () => setTimeout(welcome, 0));
 
@@ -647,6 +693,8 @@ const DO = {
   tab: b => go(b.dataset.tab), refresh: () => refresh(), retry: () => refresh(true), all: () => { showAll = true; showResults(); }, close: () => sheet.close(),
   signout: () => confirmSheet('Sign out?', 'You will need your name and code to get back in.', 'Sign out', () => signOut()),
   help: b => { const h = HELP[b.dataset.id] || HELP.app; open('Help: ' + h[0], helpList(b.dataset.id) + (S ? `<div class="row"><button class="btn main" data-do="allhelp">See all help</button>${guideButtons()}</div>` : '')); }, allhelp: HELP_TAB, checkupdate: () => checkUpdate(true), update: applyUpdate,
+  news: () => newsSheet(), install: installSheet, addapp: async () => { const p = installer; installer = null; sheet.close(); if (p) { p.prompt(); await p.userChoice; } }, later: () => change('reminderDone', {}, () => 'Next reminder: ' + longDay(S.reminder.next) + '.'),
+  notnow: () => { putOff = true; $('#update').innerHTML = ''; app.querySelector('h1, h2')?.focus({ preventScroll: true }); },
   tour: b => tourCard(+b.dataset.id || 0), setup: b => { if (touring) store.set(tourKey(), '1'); touring = false; setupStep(b.dataset.id === '' ? Math.max(0, SETUP.findIndex(x => !x.done())) : +b.dataset.id); }, leave,
   hidesetup: () => { store.set('chorepay.setup', '1'); draw(true); app.querySelector('h1').focus(); },
   invite: async b => { let p = sheet.querySelector('.copied'); if (!p) { p = document.createElement('p'); p.className = 'copied'; p.setAttribute('role', 'status'); b.after(p); }
@@ -656,6 +704,8 @@ const DO = {
   month: b => { const n = +b.dataset.id, d = new Date((n ? month : S.today.slice(0, 7)) + '-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); month = d.toISOString().slice(0, 7); showResults(); (app.querySelector(`[data-do=month][data-id="${n}"]`) || app.querySelector('[data-do=month]')).focus(); },
   clear: () => { if (tab === 'reports') { report = null; draw(true); } else { F = {}; draw(true); } app.querySelector('.filters summary, #x-child')?.focus(); },
   done: b => doneSheet(by(S.entries, b.dataset.id)), again: b => addAgain(by(S.work, b.dataset.id)), goal: b => goalSheet(by(S.goals, b.dataset.id)),
+  idea: ideaSheet, ideas: showIdeas, answer: b => answerSheet(by(S.feedback, b.dataset.id)),
+  dropidea: b => { const f = by(S.feedback, b.dataset.id); confirmSheet('Remove this request?', esc(f.text), 'Remove request', at => change('removeFeedback', { id: f.id }, 'Request removed.', at)); },
   dropgoal: b => { const g = by(S.goals, b.dataset.id); sheet.close(); confirmSheet('Remove this goal?', esc(g.name), 'Remove goal', at => change('removeGoal', { id: g.id }, 'Goal removed.', at)); },
   allok: () => { const list = S.entries.filter(e => e.status === 'Pending' && fits(e)).sort(oldFirst); open(`Approve all ${list.length}?`, `<form><div class="scroll">${entryTable(list, true)}</div><p class="error" role="alert"></p><button class="btn main big" type="submit">Approve ${money(sum(list))}</button></form>`, form => change('approveAll', { items: list.map(e => ({ id: e.id, updated: e.updated })) }, `Approved ${list.length} entries.`, errorOf(form))); },
   unassign: b => { const e = by(S.entries, b.dataset.id), more = S.entries.filter(x => e.seriesId && x.seriesId === e.seriesId && x.personId === e.personId && x.status === 'Assigned' && x.date > e.date).length;
@@ -665,14 +715,14 @@ const DO = {
   withdraw: b => { const e = by(S.entries, b.dataset.id); sheet.close(); const back = e.assignedFor && !S.me.admin; confirmSheet(back ? 'Not done yet?' : 'Remove this entry?', `${back ? 'This goes back to your assigned work.<br>' : ''}${esc(e.work)}, ${longDay(e.date)}, ${money(e.pay)}`, back ? 'Move it back' : 'Remove entry', at => change('withdrawEntry', { id: e.id, updated: e.updated }, back ? 'Moved back to assigned.' : 'Entry removed.', at)); },
   ok: b => reviewSend(by(S.entries, b.dataset.id), 'Approved', '', 'Approved.'), reopen: b => reviewSend(by(S.entries, b.dataset.id), 'Pending', '', 'Moved back to review.'),
   ask: b => noteSheet(by(S.entries, b.dataset.id), 'Question'), deny: b => noteSheet(by(S.entries, b.dataset.id), 'Denied'),
-  pay: b => paySheet(b.dataset.id), did: b => didSheet(by(S.payments, b.dataset.id)), later: () => change('reminderDone', {}, () => 'Next reminder: ' + longDay(S.reminder.next) + '.'),
+  pay: b => paySheet(b.dataset.id), did: b => didSheet(by(S.payments, b.dataset.id)),
   stub: b => { const p = by(S.payments, b.dataset.id); open('Pay stub', stub(p) + `<button class="btn main" data-do="print-stub" data-id="${esc(p.id)}">Print or save as PDF</button>`); },
   'print-stub': b => { const p = by(S.payments, b.dataset.id); sheet.close(); printOut('Pay stub', stub(p)); },
   'print-report': () => printOut(`Chore pay report for ${report.child ? kid(report.child) : 'all children'}`, `<p>${longDay(report.from)} to ${longDay(report.to)}${report.work ? '. ' + esc(by(S.work, report.work).name) + ' only' : ''}${report.progress ? '. ' + PROGRESS[report.progress] : ''}</p>${reportBody(report)}`), csv,
   undo: b => { const p = by(S.payments, b.dataset.id); confirmSheet('Undo this payment?', `${money(p.amount)} to ${esc(kid(p.personId))} on ${longDay(p.date)}. The work goes back to approved and unpaid.`, 'Undo payment', at => change('undoPayment', { id: p.id }, 'Payment undone.', at)); },
   person: b => personSheet(by(S.people, b.dataset.id)), work: b => workSheet(by(S.work, b.dataset.id)), rmrate: b => change('removeRate', { id: b.dataset.id }, 'Rate removed.', sheet.querySelector('.error')),
   replay: b => celebrate([by(S.payments, b.dataset.id)], false), drop: dropCoins,
-  quiet: b => { const off = !store.get(QUIET); store.set(QUIET, off ? '1' : null); b.textContent = off ? 'Sound is off' : 'Sound is on'; b.setAttribute('aria-pressed', off); },
+  quiet: b => { const off = !store.get(QUIET); store.set(QUIET, off ? '1' : null); b.textContent = soundText(); b.setAttribute('aria-pressed', !off); },
   'party-close': () => { party.close(); draw(); }, 'party-did': () => { const p = by(S.payments, party._list[0].id); party.close(); go('paid'); didSheet(p); }
 };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-do]'); if (b && app.contains(b)) lastTap = tapOf(b); if (b && !b.disabled) DO[b.dataset.do]?.(b); });
@@ -712,10 +762,34 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S 
 // A new version downloads in the background and waits. "Update now" switches to it, and sw.js then deletes the old saved copy.
 const SW = navigator.serviceWorker;
 let reg = null, checkedAt = 0, updating = false;
-function offerUpdate() {
+let putOff = false, justUpdated = false, installer = null;
+const parts = v => String(v).split('.').map(Number);
+const newer = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+// Notes written for one kind of user are shown only to them.
+const notesFor = n => n.items.filter(t => typeof t === 'string' || (S && t[S.me.admin ? 'admin' : 'child'])).map(t => typeof t === 'string' ? t : t.admin || t.child);
+const noteList = n => `<ul class="tips">${notesFor(n).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+// Asks the waiting version what it adds, so the message can say so before anyone updates.
+const aboutWaiting = () => new Promise(done => { const c = new MessageChannel(); c.port1.onmessage = e => done(e.data); setTimeout(() => done(null), 3000); reg.waiting.postMessage('about', [c.port2]); });
+async function offerUpdate() {
   const bar = $('#update');
-  if (!reg?.waiting || !SW.controller || bar.firstChild) return;
-  bar.innerHTML = '<p><b>A new version of Chore Pay is ready.</b></p><button class="btn main" data-do="update">Update now</button>';
+  if (!reg?.waiting || !SW.controller || bar.firstChild || putOff) return;
+  const next = await aboutWaiting(), fresh = next ? next.notes.filter(n => newer(n.version, VERSION)) : [];
+  if (bar.firstChild || !reg.waiting) return;
+  bar.innerHTML = `<div class="news"><h2>An update is ready</h2>${fresh.length ? `<p>Version ${esc(next.version)} adds:</p>${fresh.map(noteList).join('')}` : ''}</div><div class="row"><button class="btn main" data-do="update">Update now</button><button class="btn" data-do="notnow">Later</button></div>`;
+  if (fresh.length) store.set(TOLD, next.version);
+}
+function newsSheet(one) {
+  store.set(TOLD, VERSION);
+  const list = one ? APP.notes.slice(0, 1) : APP.notes;
+  open(one ? 'Chore Pay was updated' : 'What\'s new', list.map(n => `<h3>Version ${esc(n.version)}, ${esc(n.date)}</h3>${noteList(n)}`).join(''));
+}
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
+function installSheet() {
+  open('Put Chore Pay on your phone', installed() ? '<p>You\'re already using the installed app.</p>' : `${installer ? '<button class="btn main big" data-do="addapp">Install now</button>' : ''}
+  <h3>Android</h3><p>Open this page in Chrome. Tap the menu (three dots), then <b>Add to Home screen</b>, then <b>Install</b>.</p>
+  <h3>iPhone or iPad</h3><p>Open this page in Safari. Tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>
+  <h3>Computer</h3><p>In Chrome or Edge, click the install icon at the right end of the address bar.</p><p class="soft">Then open Chore Pay from its new icon. You may need to sign in once more.</p>`);
 }
 async function startUpdates() {
   if (!SW) return;
@@ -730,8 +804,9 @@ async function checkUpdate(asked) {
   if (!reg || (!asked && Date.now() - checkedAt < 60000)) return;
   checkedAt = Date.now();
   try {
+    if (asked) putOff = false;
     await reg.update();
-    if (asked) toast(reg.installing || reg.waiting ? 'A new version is on its way. Watch for the yellow bar.' : 'You have the newest version.');
+    if (asked) toast(reg.installing || reg.waiting ? 'A new version is on its way. Watch for the yellow box.' : 'You have the newest version.');
     offerUpdate();
   } catch { if (asked) toast('Can\'t check right now. Try again when you\'re online.'); }
 }
@@ -741,8 +816,8 @@ function applyUpdate(b) {
 }
 
 /* ---------- Start ---------- */
-if (store.get(LAST) && store.get(LAST) !== String(VERSION)) toast(`Chore Pay was updated to version ${VERSION}.`);
-store.set(LAST, String(VERSION));
+if (store.get(LAST) && store.get(LAST) !== VERSION) { justUpdated = true; toast(`Chore Pay was updated to version ${VERSION}.`); }
+store.set(LAST, VERSION);
 startUpdates();
 if (token && /^https?:/.test(URL_)) refresh(true); else drawSignIn();
 })();
