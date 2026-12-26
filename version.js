@@ -5,11 +5,11 @@
 self.APP = {
   id: 'chore-pay',
   name: 'Chore Pay',
-  version: '7.0.1',
+  version: '7.0.2',
   url: 'https://jimperry-panda2770.github.io/chore-pay/',
   // The address that receives feedback. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
-  // The page that lists our public apps. Credits links to it.
+  // The page that lists our public apps. The menu and About this app link to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   thanks: 'Read aloud icon by Microsoft, from Fluent System Icons.',
   // Things an update needs the admin to do in Google. The admin sees them when the app opens. Never put names or private addresses here.
@@ -19,6 +19,10 @@ self.APP = {
     { id: 'reinstall-6.1', title: 'Put Chore Pay on each phone again', steps: ['Until now, phones could mix up Chore Pay and Print List. This gives Chore Pay its own place.', 'On each phone, remove the Chore Pay icon. If it asks about deleting data, leave that unticked.', 'Open Chore Pay in Chrome, then use More, Put it on your phone.'] }
   ],
   notes: [
+    { version: '7.0.2', date: 'December 26, 2026', main: 'Our other apps are easier to find.', items: [
+      'More of our apps is now its own choice in the menu. It opens the list of all our apps.',
+      'Credits is now called About this app. It still shows who made it.'
+    ] },
     { version: '7.0.1', date: 'December 26, 2026', main: 'A clearer read aloud button.', items: [
       'The read aloud button is now a letter A with sound waves, so it doesn\u2019t look like a volume switch.'
     ] },
