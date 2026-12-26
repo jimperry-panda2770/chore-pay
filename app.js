@@ -1,7 +1,7 @@
 'use strict';
 (() => {
 const VERSION = self.APP.version; // set in version.js
-const SCRIPT = 6; // the oldest Code.gs version this app works with
+const SCRIPT = 7; // the oldest Code.gs version this app works with
 const URL_ = window.CHORE_PAY_URL || '';
 const KEY = 'chorepay.token', QUIET = 'chorepay.quiet', LAST = 'chorepay.version';
 const REST = 30; // days without opening the app before it asks people to sign in again
@@ -92,7 +92,7 @@ async function refresh(quiet) {
   try { S = await send('load'); loadedAt = Date.now(); if (!sheet.open && !party.open) { draw(true); celebrateNew(); welcome(); } if (!quiet) toast('Up to date.'); }
   catch (e) { if (!S && token) app.innerHTML = `<div class="signin">${pig('')}<h1>Can't open right now</h1><p class="error" role="alert">${esc(e.message)}</p><div class="row"><button class="btn main" data-do="retry">Try again</button></div></div>`; else toast(e.message); }
 }
-function signOut() { self.ROLE = ''; token = null; S = null; F = {}; report = null; month = ''; store.set(KEY, null); if (sheet.open) sheet.close(); if (party.open) party.close(); drawSignIn(); }
+function signOut() { GoogleIn.forget(); self.ROLE = ''; token = null; S = null; F = {}; report = null; month = ''; store.set(KEY, null); if (sheet.open) sheet.close(); if (party.open) party.close(); drawSignIn(); }
 
 /* ---------- Piggy bank drawing ---------- */
 function pig(text) {
@@ -115,10 +115,21 @@ function drawSignIn() {
   document.title = 'Sign in - Chore Pay';
   if (!/^https?:/.test(URL_)) { app.innerHTML = `<div class="signin">${pig('')}<h1>Almost ready</h1><p>Put your Google web app address in <b>config.js</b>. The README shows where to find it.</p></div>`; return; }
   app.innerHTML = `<main class="signin">${pig('')}<h1>Chore Pay</h1>
+  <div id="gbtn" class="gbtn"></div><p id="gerr" class="error" role="alert"></p><p class="or">or use your code</p>
   <form id="signin"><div><label for="si-name">Name</label><input id="si-name" name="name" autocomplete="username" autocapitalize="words" required></div>
   <div><label for="si-code">Code</label><input id="si-code" name="code" type="password" autocomplete="current-password" required></div>
   <p class="error" role="alert"></p><button class="btn main big" type="submit">Sign in</button></form><p class="center"><button class="link" data-do="help">Help with signing in</button>${Kit.installed() ? '' : '<br><button class="link" type="button" data-k="install">Put it on your phone</button>'}<br><button class="link" type="button" data-k="look">Appearance</button></p></main>`;
+  GoogleIn.show($('#gbtn'), window.CHORE_PAY_GOOGLE, credential => signInWith('google', { credential }, $('#gerr')));
 }
+async function signInWith(action, what, at) {
+  if (busy) return;
+  setBusy(true); at.textContent = '';
+  try { const d = await send(action, what); token = d.token; store.set(KEY, token); S = d.state; loadedAt = Date.now(); tab = ''; draw(); app.querySelector('h1').focus(); celebrateNew(); welcome(); }
+  catch (e) { at.textContent = e.message; } finally { setBusy(false); }
+}
+// How a person can sign in, in words
+const byCode = p => p.hasCode && p.codes !== false, canIn = p => byCode(p) || !!p.email;
+const waysIn = p => !canIn(p) ? 'Needs a Google address or a code to sign in' : `Signs in with ${[p.email && 'Google', byCode(p) && 'a code'].filter(Boolean).join(' or ')}${p.email && !p.google ? '. Google not used yet' : ''}`;
 
 /* ---------- Drawing screens ---------- */
 const KID_TABS = [['home', 'Home'], ['add', 'Add work'], ['calendar', 'Calendar'], ['work', 'My work'], ['more', 'More']];
@@ -210,8 +221,9 @@ const SCREENS = {
   setup() {
     const now = w => rateFor(w.id, '', S.today);
     return `${title('Set up')}
-    <h2>Children</h2>${S.people.length ? `<ul class="ledger">${S.people.map(p => `<li data-name="${esc(p.name)}"><div class="line"><span><b>${esc(p.name)}</b><br><span class="small soft">${!p.active ? 'Turned off' : p.hasCode ? 'Can sign in' : 'Needs a code before they can sign in'}</span></span><button class="btn" data-do="person" data-id="${esc(p.id)}">Edit</button></div></li>`).join('')}</ul>` : '<p class="empty">No children added yet.</p>'}
+    <h2>Children</h2>${S.people.length ? `<ul class="ledger">${S.people.map(p => `<li data-name="${esc(p.name)}"><div class="line"><span><b>${esc(p.name)}</b><br><span class="small soft">${!p.active ? 'Turned off' : waysIn(p)}</span></span><button class="btn" data-do="person" data-id="${esc(p.id)}">Edit</button></div></li>`).join('')}</ul>` : '<p class="empty">No children added yet.</p>'}
     <button class="btn main" data-do="person">Add a child</button>
+    <h2>Your sign-in</h2><ul class="ledger"><li data-name="Your sign-in"><div class="line"><span><b>${esc(S.me.email || 'No Google address yet')}</b><br><span class="small soft">${S.me.codes === false ? 'Google only' : S.me.email ? S.me.google ? 'Google or your passcode' : 'Your passcode. Google not used yet' : 'Your passcode'}</span></span><button class="btn" data-do="mysignin">Edit</button></div></li></ul>
     <h2>Work and rates</h2><ul class="ledger">${S.work.map(w => `<li data-name="${esc(w.name)}"><div class="line"><span><b>${esc(w.name)}</b><br><span class="small soft">${!w.active ? 'Turned off' : now(w) ? rateText(now(w)) + (now(w).unit === 'hour' ? ', ' + hoursText(w.hours) + ' each time' : '') : 'No rate yet today'}</span></span><button class="btn" data-do="work" data-id="${esc(w.id)}">Edit</button></div></li>`).join('')}</ul>
     <button class="btn main" data-do="work">Add a kind of work</button>
     <h2>Reminder to review and pay</h2><form id="remind"><div class="two"><div><label for="w">Every how many weeks</label><input id="w" name="weeks" type="number" inputmode="numeric" min="1" max="26" value="${S.reminder.weeks}" required></div>
@@ -364,7 +376,7 @@ function daySheet(d) {
   open(day(d, { weekday: 'long', month: 'long', day: 'numeric' }), `${filtering() ? '<p class="soft">Showing only what matches your filters.</p>' : ''}${rows ? `<ul class="ledger">${rows}</ul>` : '<p>Nothing on this day.</p>'}<p class="error" role="alert"></p>${add}`);
 }
 const HELP = {
-  signin: ['Signing in', ['Type your name the way it was set up in the app, then your code. Capital letters in your name don\'t matter.', 'Children use a 6-digit code. If you forgot yours, ask your parent to set a new one.', 'After 5 wrong tries you have to wait 15 minutes, or longer if it keeps happening.', 'You stay signed in on this phone. If you don\'t open the app for 30 days, it asks you to sign in again.']],
+  signin: ['Signing in', ['Tap <b>Sign in with Google</b> and choose your own account. It works once your parent has added your Google address.', 'If Google says a parent needs to approve, ask yours. That happens with accounts a parent manages.', 'To use a code instead, type your name the way it was set up in the app, then your code. Capital letters in your name don\'t matter.', 'Children use a 6-digit code. If you forgot yours, ask your parent to set a new one.', 'After 5 wrong tries you have to wait 15 minutes, or longer if it keeps happening.', 'You stay signed in on this phone. If you don\'t open the app for 30 days, it asks you to sign in again.']],
   home: ['Home', ['The piggy bank shows money that is approved but not paid to you yet.', '<b>Assigned to you</b> shows work your parent planned. Tap <b>I did it</b> when it\'s done.', '<b>Add again for today</b> logs the same work with one tap.', '<b>Saving for</b> tracks something you want to buy. You type in how much you\'ve saved. Payments don\'t change it by themselves.']],
   add: ['Add work', ['Pick what you did and the date, then tap <b>Add work</b>. The pay is worked out for you.', 'The hours are already set. If yours were different, say so in the note.', 'You can\'t add work for a day that hasn\'t happened yet.']],
   get calendar() { return ['Calendar', S.me.admin ? ['Each day shows the child\'s name. The color and symbol show the progress, and the list under the month explains them.', 'Tap a day for details, or to assign work with the date filled in.', '<b>Assign work</b> can cover several children and repeat daily, weekly or every 2 weeks.', 'To move a session, tap its day, then <b>Edit</b>, and change the date. <b>Remove</b> can take away one date or all later ones too.', '<b>Mark done</b> approves the work yourself, with no review step.', '<b>List</b> shows the month as a list. A <b>$</b> marks a day you paid.'] : ['Each day shows your work. The color and symbol show the progress, and the list under the month explains them.', 'Tap a day for details, or to add work for that day.', '<b>List</b> shows the month as a list. A <b>$</b> marks a day you were paid.']]; },
@@ -373,9 +385,9 @@ const HELP = {
   review: ['Review', ['<b>Approve</b> adds the pay to what you owe and locks in the rate. <b>Approve all</b> does every waiting entry at once.', '<b>Ask a question</b> sends the entry back to your child. It returns here when they answer.', '<b>Deny</b> needs a short reason, which your child sees.', 'Changed your mind? Use <b>Review again</b> any time before you pay.']],
   pay: ['Pay', ['Paying always covers the full approved balance. Work still in review is left out.', 'The app only records the payment. You still hand over the cash or check.', '<b>Undo payment</b> puts the work back to approved and unpaid.']],
   reports: ['Reports', ['Pick a child, kind of work, progress or dates. The report changes right away.', '<b>Print or save as PDF</b> opens your phone\'s print screen. Choose Save as PDF there.', 'Totals include approved and paid work only.']],
-  setup: ['Set up', ['<b>Children</b>: changing a name also updates it on all of that child\'s rows in the Google Sheet. They sign in with the new name.', 'Setting a new code signs that child out on every phone.', '<b>Rates</b> have a start date. Work you already approved keeps its old rate.', '<b>Hours each time</b> is what children get for hourly work. Only you can change it.', 'The <b>reminder</b> shows on Review and Pay. Turn on email to get it when the app is closed.']],
+  setup: ['Set up', ['<b>Children</b>: changing a name also updates it on all of that child\'s rows in the Google Sheet. They sign in with the new name.', 'Add a child\'s <b>Google address</b> to let them sign in with Google. Only people you list can get in.', 'Codes keep working until you untick <b>Can sign in with a code</b>. That signs the child out, and they use Google from then on.', 'Setting a new code, or changing the Google address, signs that child out on every phone.', '<b>Your sign-in</b> has your own Google address. Your passcode stays on until Google has worked once.', '<b>Rates</b> have a start date. Work you already approved keeps its old rate.', '<b>Hours each time</b> is what children get for hourly work. Only you can change it.', 'The <b>reminder</b> shows on Review and Pay. Turn on email to get it when the app is closed.']],
   get ideas() { return ['App requests', S.me.admin ? ['New requests from the children show at the top of Review and count in its red number.', 'Tap <b>Answer</b> to mark one Planned, Done or Not now, with a note. The child sees your answer the next time they open the app.', 'The speech bubble at the top is for your own ideas and star rating.'] : ['Tap the speech bubble at the top to share an idea or report something that isn\'t working. You can give the app 1 to 5 stars too.', 'Only you and your parent can see your requests here. A copy without your name helps improve the app.', 'When your parent answers, a yellow box shows on Home.', '<b>More</b>, then <b>App requests</b>, has all of them. You can remove one until it has an answer.']]; },
-  privacy: ['Privacy', ['Names, work and payments are kept in your family\'s own private records. Only your parent and you can see yours.', 'This phone keeps your sign-in, your theme and your star rating.', 'Feedback sends your stars, your comment and the app\'s version. It never sends your name or email. Leave out names and pay amounts.', 'There are no ads or tracking, and the app never connects to a bank.']],
+  privacy: ['Privacy', ['Names, work and payments are kept in your family\'s own private records. Only your parent and you can see yours.', 'If you sign in with Google, the app uses only your email address, to check that you\'re on the list. It can\'t see your mail, files or contacts.', 'This phone keeps your sign-in, your theme and your star rating.', 'Feedback sends your stars, your comment and the app\'s version. It never sends your name or email. Leave out names and pay amounts.', 'There are no ads or tracking, and the app never connects to a bank.']],
   app: ['Using the app', ['The search box finds work or payments by child, kind of work, date or note.', 'Tap <b>Filter</b> to narrow a list or the calendar. The line below it says how many match. Filters clear when you leave the screen.', 'When there is a new version, a message at the top shows your version, the new one and the main change. Tap <b>Update now</b>, or <b>Later</b> to wait.', '<b>More</b>, then <b>What\'s new</b>, lists every past update.', 'If something looks out of date, tap <b>More</b>, then <b>Refresh</b>.', '<b>More</b>, then <b>Appearance</b>, has six color themes, including Fantastic, light and dark, four text sizes and high contrast. The colors for approved, waiting and paid never change.', 'The speaker button reads the screen aloud with your phone\'s own voice. It only reads when you tap it.', 'The app needs an internet connection to load or save work.']]
 };
 const payFor = (w, date = S.today) => { const r = rateFor(w.id, S.me.id, date); return r.unit === 'hour' ? Math.round(r.rate * w.hours) : r.rate; };
@@ -509,11 +521,19 @@ function didSheet(p) {
   <div><label for="dn">Note <span class="hint">You can leave this blank</span></label><textarea id="dn" name="note" maxlength="300">${esc(p.note)}</textarea></div><p class="error" role="alert"></p><button class="btn main big" type="submit">Save note</button></form>`,
   form => change('paymentNote', { id: p.id, ...Object.fromEntries(new FormData(form)) }, 'Note saved.', errorOf(form)));
 }
+function meSheet() {
+  open('Your sign-in', `<form><div><label for="me-e">Your Google address</label><input id="me-e" name="email" type="email" maxlength="120" autocomplete="email" autocapitalize="none" value="${esc(S.me.email)}"></div>
+  <label class="check"><input type="checkbox" name="codes" ${S.me.codes === false ? '' : 'checked'} ${S.me.google ? '' : 'disabled'}><span>My passcode works too</span></label><p class="small soft">${S.me.google ? 'If you turn your passcode off, only Google gets you in. You can set a new passcode from the Chore Pay menu in the Google Sheet.' : 'Your passcode stays on until you\'ve signed in with Google once.'}</p>
+  <p class="error" role="alert"></p><button class="btn main" type="submit">Save</button></form>`,
+  form => { const f = new FormData(form); return change('saveMe', { email: f.get('email'), codes: !S.me.google || f.has('codes') }, 'Saved.', errorOf(form)); });
+}
 function personSheet(p) {
-  open(p ? 'Edit ' + p.name : 'Add a child', `<form><div><label for="pn">Name <span class="hint">They sign in with this name</span></label><input id="pn" name="name" maxlength="40" value="${esc(p?.name)}" required></div>
-  <div><label for="pc">${p?.hasCode ? 'New 6-digit code' : '6-digit code'} <span class="hint">${p?.hasCode ? 'Leave blank to keep the current one' : 'They sign in with this code'}</span></label><input id="pc" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" ${p ? '' : 'required'}></div>
+  open(p ? 'Edit ' + p.name : 'Add a child', `<form><div><label for="pn">Name <span class="hint">They use this name with a code</span></label><input id="pn" name="name" maxlength="40" value="${esc(p?.name)}" required></div>
+  <div><label for="pe">Google address <span class="hint">Lets them sign in with Google. Leave blank to use only a code</span></label><input id="pe" name="email" type="email" maxlength="120" autocomplete="off" autocapitalize="none" value="${esc(p?.email)}"></div>
+  <label class="check"><input type="checkbox" name="codes" ${p?.codes === false ? '' : 'checked'}><span>Can sign in with a code</span></label>
+  <div><label for="pc">${p?.hasCode ? 'New 6-digit code' : '6-digit code'} <span class="hint">${p?.hasCode ? 'Leave blank to keep the current one' : 'Needed only if they can sign in with a code'}</span></label><input id="pc" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></div>
   ${p ? `<label class="check"><input type="checkbox" name="active" ${p.active ? 'checked' : ''}><span>Can use the app</span></label>` : ''}<p class="error" role="alert"></p><button class="btn main" type="submit">${p ? 'Save changes' : 'Add child'}</button></form>`,
-  form => { const f = new FormData(form); return change('savePerson', { id: p?.id, name: f.get('name'), code: f.get('code'), active: !p || f.has('active') }, 'Saved.', errorOf(form)); });
+  form => { const f = new FormData(form); return change('savePerson', { id: p?.id, name: f.get('name'), code: f.get('code'), email: f.get('email'), codes: f.has('codes'), active: !p || f.has('active') }, 'Saved.', errorOf(form)); });
 }
 const rateFields = () => `<fieldset><legend>Paid</legend><div class="choices"><label><input type="radio" name="unit" value="hour" checked>Per hour</label><label><input type="radio" name="unit" value="flat">Flat amount</label></div></fieldset>
   <div class="two"><div><label for="ra">Rate in dollars</label><input id="ra" name="rate" type="number" inputmode="decimal" min="0.01" max="1000" step="0.01" value="10.00" required></div><div><label for="rf">Starts on</label><input id="rf" name="from" type="date" value="${S.today}" required></div></div>`;
@@ -648,14 +668,14 @@ sheet.addEventListener('close', () => { if (touring && S) store.set(tourKey(), '
 party.addEventListener('close', () => setTimeout(welcome, 0));
 
 const workReady = () => S.work.filter(w => w.active && S.rates.some(r => r.workId === w.id));
-const setupLeft = () => !S.me.admin ? [] : [workReady().length ? '' : 'add a kind of work', S.people.some(p => p.active && p.hasCode) ? '' : 'add a child'].filter(Boolean);
+const setupLeft = () => !S.me.admin ? [] : [workReady().length ? '' : 'add a kind of work', S.people.some(p => p.active && canIn(p)) ? '' : 'add a child'].filter(Boolean);
 const setupCard = () => !setupLeft().length || store.get('chorepay.setup') ? '' : `<div class="banner"><h2>Finish setting up</h2><p>Still to do: ${setupLeft().join(' and ')}.</p><div class="row">${wbtn('setup', 'Continue setup', '', true)}${wbtn('hidesetup', 'Hide this')}</div></div>`;
 const fold = (text, html, shown) => shown ? html : `<details class="fold"><summary>${text}</summary>${html}</details>`;
 const SETUP = [
   { t: 'Work and rates', done: () => workReady().length > 0, html: () => `<p>Add each kind of work you pay for, with its rate.</p>${workReady().length ? `<h3>Added</h3><ul class="tips">${workReady().map(w => { const r = rateFor(w.id, '', S.today); return `<li>${esc(w.name)}${r ? ', ' + rateText(r) : ''}</li>`; }).join('')}</ul>` : ''}
     ${fold('Add another kind of work', `<form id="wf" data-setup="work"><div><label for="wn">Name</label><input id="wn" name="name" maxlength="40" required></div>${rateFields()}<div id="new-hours">${hoursField(1)}</div><p class="error" role="alert"></p><button class="btn main" type="submit">Add work</button></form>`, !workReady().length)}` },
-  { t: 'Your children', done: () => S.people.some(p => p.active && p.hasCode), html: () => { const on = S.people.filter(p => p.active); return `<p>Each child signs in with their name and a 6-digit code. Avoid birthdays.</p>${on.length ? `<h3>Added</h3><ul class="tips">${on.map(p => `<li>${esc(p.name)}${p.hasCode ? '' : ' (needs a code: tap Edit under Set up)'}</li>`).join('')}</ul>` : ''}
-    ${fold('Add another child', `<form data-setup="child"><div><label for="pn">Name <span class="hint">They sign in with this name</span></label><input id="pn" name="name" maxlength="40" autocomplete="off" required></div><div><label for="pc">6-digit code</label><input id="pc" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" title="6 numbers" required></div><p class="error" role="alert"></p><button class="btn main" type="submit">Add child</button></form>`, !on.length)}
+  { t: 'Your children', done: () => S.people.some(p => p.active && canIn(p)), html: () => { const on = S.people.filter(p => p.active); return `<p>Each child signs in with their name and a 6-digit code. Avoid birthdays.</p>${on.length ? `<h3>Added</h3><ul class="tips">${on.map(p => `<li>${esc(p.name)}${p.hasCode ? '' : ' (needs a code: tap Edit under Set up)'}</li>`).join('')}</ul>` : ''}
+    ${fold('Add another child', `<form data-setup="child"><div><label for="pn">Name <span class="hint">They use this name with a code</span></label><input id="pn" name="name" maxlength="40" autocomplete="off" required></div><div><label for="pc">6-digit code</label><input id="pc" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" title="6 numbers" required></div><p class="error" role="alert"></p><button class="btn main" type="submit">Add child</button></form>`, !on.length)}
     ${on.length ? `<h3>On their phone</h3><p>Send them the link below, then tell them their code in person.</p>${wbtn('invite', 'Copy the link')}` : ''}`; } },
   { t: 'Pay reminder', done: () => true, html: () => `<p>The app can remind you when it's time to review and pay.</p><form data-setup="reminder"><div class="two"><div><label for="sw">Every how many weeks</label><input id="sw" name="weeks" type="number" inputmode="numeric" min="1" max="26" value="${S.reminder.weeks}" required></div><div><label for="sn">Next reminder</label><input id="sn" name="next" type="date" value="${esc(S.reminder.next)}" required></div></div>
     <label class="check"><input type="checkbox" name="email" ${S.reminder.email ? 'checked' : ''}><span>Also email me when it's due</span></label><p class="error" role="alert"></p><button class="btn main" type="submit">Save reminder</button></form>` }
@@ -710,7 +730,7 @@ const DO = {
   'print-stub': b => { const p = by(S.payments, b.dataset.id); sheet.close(); printOut('Pay stub', stub(p)); },
   'print-report': () => printOut(`Chore pay report for ${report.child ? kid(report.child) : 'all children'}`, `<p>${longDay(report.from)} to ${longDay(report.to)}${report.work ? '. ' + esc(by(S.work, report.work).name) + ' only' : ''}${report.progress ? '. ' + PROGRESS[report.progress] : ''}</p>${reportBody(report)}`), csv,
   undo: b => { const p = by(S.payments, b.dataset.id); confirmSheet('Undo this payment?', `${money(p.amount)} to ${esc(kid(p.personId))} on ${longDay(p.date)}. The work goes back to approved and unpaid.`, 'Undo payment', at => change('undoPayment', { id: p.id }, 'Payment undone.', at)); },
-  person: b => personSheet(by(S.people, b.dataset.id)), work: b => workSheet(by(S.work, b.dataset.id)), rmrate: b => change('removeRate', { id: b.dataset.id }, 'Rate removed.', sheet.querySelector('.error')),
+  mysignin: meSheet, person: b => personSheet(by(S.people, b.dataset.id)), work: b => workSheet(by(S.work, b.dataset.id)), rmrate: b => change('removeRate', { id: b.dataset.id }, 'Rate removed.', sheet.querySelector('.error')),
   replay: b => celebrate([by(S.payments, b.dataset.id)], false), drop: dropCoins,
   quiet: b => { const off = !store.get(QUIET); store.set(QUIET, off ? '1' : null); if (b.closest('header')) { draw(true); toast(soundText() + '.'); } else { b.textContent = soundText(); b.setAttribute('aria-pressed', !off); } },
   'party-close': () => { party.close(); draw(); }, 'party-did': () => { const p = by(S.payments, party._list[0].id); party.close(); go('paid'); didSheet(p); }
@@ -731,9 +751,7 @@ document.addEventListener('submit', async ev => {
   if (form.id === 'report' || form.id === 'filters' || busy) return;
   if (form.dataset.setup) { setupSave(form); return; }
   if (form.id === 'signin') {
-    setBusy(true); at.textContent = '';
-    try { const d = await send('signIn', f); token = d.token; store.set(KEY, token); S = d.state; loadedAt = Date.now(); tab = ''; draw(); app.querySelector('h1').focus(); celebrateNew(); welcome(); }
-    catch (e) { at.textContent = e.message; } finally { setBusy(false); }
+    signInWith('signIn', f, at);
   } else if (form.id === 'remind') change('saveReminder', { weeks: f.weeks, next: f.next, email: !!f.email }, 'Reminder saved.', at);
   else if (form.id === 'entry') {
     const old = form.dataset.edit && by(S.entries, form.dataset.id);

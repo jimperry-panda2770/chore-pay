@@ -226,3 +226,8 @@ dialog h2:focus { outline: none; }
 .seek input:not([type=radio]):not([type=checkbox]) { margin: 0; }
 html:is([data-text=xl], [data-text=xxl]) nav.tabs button { font-size: .7rem; } html[data-text=xxl] nav.tabs button { font-size: .6rem; }
 @media (forced-colors: active) { .tag, .chip, .btn, .payday, .count { border: 1px solid; } .switch .btn[aria-pressed=true], nav.tabs button[aria-current] { outline: 3px solid Highlight; outline-offset: -3px; } }
+
+/* Sign in with Google */
+.gbtn { min-height: 44px; display: grid; justify-items: center; color-scheme: light; text-align: center; }
+.or { display: flex; align-items: center; gap: .8rem; margin: .9rem 0; color: var(--soft); } .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
+.signin .pig, .signin > svg { max-height: 110px; }

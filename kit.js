@@ -158,14 +158,14 @@ const allTasks = () => self.ROLE !== 'admin' ? [] : [...(APP.checks?.() || []).m
 const taskDone = () => store.get('tasks') || {};
 const openTasks = () => allTasks().filter(t => t.auto || !taskDone()[t.id]);
 const later = new Set(); // hidden until the app is opened again
-const taskHtml = t => `<div class="task"><h3>${esc(t.title)}</h3><ol>${t.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="duo">${t.url ? `<a class="btn main" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.open || 'Open Google')}</a>` : ''}${t.auto ? '' : `<button class="btn" type="button" data-k="taskdone" data-id="${esc(t.id)}">Done</button>`}</div></div>`;
+const taskHtml = t => `<div class="task"><h3>${esc(t.title)}</h3><ol>${t.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="duo">${t.url ? `<a class="btn main" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.open || 'Open Google')}</a>` : ''}${t.go ? `<button class="btn main" type="button" data-k="${esc(t.go)}">${esc(t.open)}</button>` : ''}${t.auto ? '' : `<button class="btn" type="button" data-k="taskdone" data-id="${esc(t.id)}">Done</button>`}</div></div>`;
 // The card at launch. Returns nothing when there's nothing to do.
 const taskCard = () => { const l = openTasks().filter(t => !later.has(t.id)); return l.length ? `<section class="kcard" aria-label="For you to do"><h2>${l.length === 1 ? 'One thing' : l.length + ' things'} for you to do</h2><p>${l.map(t => esc(t.title)).join('. ')}.</p><div class="duo"><button class="btn main" type="button" data-k="tasks">Show me how</button><button class="btn" type="button" data-k="tasklater">Later</button></div></section>` : ''; };
 ACTIONS.tasks = () => {
   const l = openTasks(), d = taskDone(), was = (APP.tasks || []).filter(t => d[t.id]);
   open('For you to do', `${l.length ? l.map(taskHtml).join('') : '<p>Nothing right now. If an update ever needs you to do something in Google, it shows here and when you open the app.</p>'}${was.length ? `<h3>Finished</h3><ul>${was.map(t => `<li>${esc(t.title)} <span class="soft">${esc(d[t.id])}</span></li>`).join('')}</ul>` : ''}`);
 };
-ACTIONS.taskdone = b => { store.set('tasks', { ...taskDone(), [b.dataset.id]: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) }); ACTIONS.tasks(); APP.redraw?.(); };
+ACTIONS.taskdone = b => { store.set('tasks', { ...taskDone(), [b.dataset.id]: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) }); ACTIONS.tasks(); document.querySelectorAll('.kcard').forEach(x => { x.outerHTML = taskCard(); }); APP.redraw?.(); };
 ACTIONS.tasklater = () => { openTasks().forEach(t => later.add(t.id)); document.querySelectorAll('.kcard').forEach(x => x.remove()); APP.redraw?.(); };
 
 /* ---------- Sign-in ends when the app hasn't been opened for a while ---------- */

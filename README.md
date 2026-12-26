@@ -29,6 +29,8 @@ If `version.js` is not changed, phones keep the old copy and see no message.
 | --- | --- |
 | `index.html`, `app.js`, `styles.css` | The app |
 | `version.js` | Version number, what's-new notes and any steps for the admin |
+| `google.js` | Google's sign-in button |
+| `privacy.html` | The privacy page that Google sign-in links to |
 | `kit.js`, `kit.css` | Parts shared with our other apps: feedback, updates, Help, themes, read aloud |
 | `sw.js` | Fast opening and updates |
 | `config.js` | The address of the Google Apps Script web app |

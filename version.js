@@ -5,7 +5,7 @@
 self.APP = {
   id: 'chore-pay',
   name: 'Chore Pay',
-  version: '6.1.0',
+  version: '7.0.0',
   url: 'https://jimperry-panda2770.github.io/chore-pay/',
   // The address that receives feedback. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
@@ -14,9 +14,15 @@ self.APP = {
   // Things an update needs the admin to do in Google. The admin sees them when the app opens. Never put names or private addresses here.
   // Example: { id: 'google-sign-in', title: 'Add Google addresses', url: 'https://script.google.com/home', open: 'Open Apps Script', steps: ['First step.', 'Second step.'] }
   tasks: [
+    { id: 'google-7', title: 'Set up Google sign-in', go: 'gosetup', open: 'Open Set up', steps: ['Under Your sign-in, tap Edit and add your Google address. Then sign out, and sign in with Google once.', 'Under Children, tap Edit beside each child and add their Google address.', 'If a child\u2019s account is managed by a parent, Google may ask you to approve the first time.', 'When Google works for someone, you can untick their code. Codes keep working until you do.'] },
     { id: 'reinstall-6.1', title: 'Put Chore Pay on each phone again', steps: ['Until now, phones could mix up Chore Pay and Print List. This gives Chore Pay its own place.', 'On each phone, remove the Chore Pay icon. If it asks about deleting data, leave that unticked.', 'Open Chore Pay in Chrome, then use More, Put it on your phone.'] }
   ],
   notes: [
+    { version: '7.0.0', date: 'December 26, 2026', main: 'Sign in with Google.', items: [
+      { child: 'You can sign in with Google once your parent adds your address. Your code still works.' },
+      { admin: 'Sign in with Google. Add your own address and each child\u2019s under More, Set up. Only people you list can get in.' },
+      { admin: 'Codes keep working until you turn them off, one person at a time.' }
+    ] },
     { version: '6.1.0', date: 'December 26, 2026', main: 'Star ratings, search, color themes and read aloud.', items: [
       'Search your work and payments by date, note or kind of work.',
       'Six color themes, including Fantastic, in light and dark. Four text sizes and high contrast.',
