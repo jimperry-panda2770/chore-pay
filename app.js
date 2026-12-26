@@ -96,22 +96,24 @@ async function change(action, body, done, errorAt) {
   if (busy) return false;
   const tapped = lastTap;
   errorAt ||= sheet.open ? sheet.querySelector('.error') : null;
-  setBusy(true);
+  setBusy(true); Working.show('Saving…', true);
   if (errorAt) errorAt.textContent = '';
   try {
     S = await send(action, body); loadedAt = Date.now();
     if (sheet.open) sheet.close();
-    draw(); focusOn(tapped); if (done) toast(typeof done === 'function' ? done() : done);
+    draw(); Working.done((typeof done === 'function' ? done() : done) || 'Saved.', () => { if (!sheet.open && !party.open) focusOn(tapped); });
     return true;
   } catch (e) {
-    if (errorAt && errorAt.isConnected) errorAt.textContent = e.message; else toast(e.message);
+    if (errorAt && errorAt.isConnected) { Working.off(); errorAt.textContent = e.message; } else Working.fail(e.message);
     return false;
   } finally { setBusy(false); }
 }
 async function refresh(quiet) {
   if (busy || !token) return;
-  try { S = await send('load'); loadedAt = Date.now(); if (!sheet.open && !party.open) { draw(true); celebrateNew(); welcome(); } sendChecks(); if (!quiet) toast('Up to date.'); }
-  catch (e) { if (!S && token) app.innerHTML = `<div class="signin">${pig('')}<h1>Can't open right now</h1><p class="error" role="alert">${esc(e.message)}</p><div class="row"><button class="btn main" data-do="retry">Try again</button></div></div>`; else toast(e.message); }
+  if (!quiet) Working.show('Checking for changes…');
+  const greet = () => { if (!sheet.open && !party.open) { celebrateNew(); welcome(); } };
+  try { S = await send('load'); loadedAt = Date.now(); if (!sheet.open && !party.open) draw(true); if (quiet) greet(); sendChecks(); if (!quiet) Working.done('Up to date.', greet); }
+  catch (e) { if (!quiet) Working.off(); if (!S && token) app.innerHTML = `<div class="signin">${pig('')}<h1>Can't open right now</h1><p class="error" role="alert">${esc(e.message)}</p><div class="row"><button class="btn main" data-do="retry">Try again</button></div></div>`; else if (quiet) toast(e.message); else Working.fail(e.message); }
 }
 function signOut() { clearTimeout(checkTimer); checks = {}; keepChecks(); GoogleIn.forget(); self.ROLE = ''; token = null; S = null; F = {}; report = null; month = ''; store.set(KEY, null); if (sheet.open) sheet.close(); if (party.open) party.close(); drawSignIn(); }
 
@@ -144,9 +146,9 @@ function drawSignIn() {
 }
 async function signInWith(action, what, at) {
   if (busy) return;
-  setBusy(true); at.textContent = '';
-  try { const d = await send(action, what); token = d.token; store.set(KEY, token); S = d.state; loadedAt = Date.now(); tab = ''; draw(); app.querySelector('h1').focus(); celebrateNew(); welcome(); }
-  catch (e) { at.textContent = e.message; } finally { setBusy(false); }
+  setBusy(true); at.textContent = ''; Working.show('Signing in…');
+  try { const d = await send(action, what); token = d.token; store.set(KEY, token); S = d.state; loadedAt = Date.now(); tab = ''; draw(); Working.done('You’re signed in.', () => { app.querySelector('h1').focus(); celebrateNew(); welcome(); }); }
+  catch (e) { Working.off(); at.textContent = e.message; } finally { setBusy(false); }
 }
 // How a person can sign in, in words
 const byCode = p => p.hasCode && p.codes !== false, canIn = p => byCode(p) || !!p.email;
@@ -765,7 +767,7 @@ const leave = () => { sheet.close(); draw(true); app.querySelector('h1')?.focus(
 /* ---------- Taps ---------- */
 const go = t => { tab = t; showAll = false; F = {}; filterOpen = false; addDate = ''; draw(); scrollTo(0, 0); app.querySelector('h1')?.focus(); };
 const DO = {
-  tab: b => b.dataset.tab === 'more' ? moreSheet() : go(b.dataset.tab), refresh: () => refresh(), retry: () => refresh(true), all: () => { showAll = true; showResults(); }, close: () => sheet.close(),
+  tab: b => b.dataset.tab === 'more' ? moreSheet() : go(b.dataset.tab), refresh: () => refresh(), retry: () => refresh(), all: () => { showAll = true; showResults(); }, close: () => sheet.close(),
   signout: () => confirmSheet('Sign out?', 'You will need your name and code to get back in.', 'Sign out', () => signOut()),
   help: helpSheet, more: moreSheet, later: () => change('reminderDone', {}, () => 'Next reminder: ' + longDay(S.reminder.next) + '.'),
   tour: b => tourCard(+b.dataset.id || 0), setup: b => { if (touring) store.set(tourKey(), '1'); touring = false; setupStep(b.dataset.id === '' ? Math.max(0, SETUP.findIndex(x => !x.done())) : +b.dataset.id); }, leave,
