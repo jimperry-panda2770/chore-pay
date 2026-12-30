@@ -5,9 +5,9 @@
 self.APP = {
   id: 'chore-pay',
   name: 'Chore Pay',
-  version: '7.4.0',
+  version: '7.5.0',
   url: 'https://jimperry-panda2770.github.io/chore-pay/',
-  // The address that receives feedback. It can only add feedback, never show it.
+  // The address that receives feedback. It adds feedback and votes, and gives back only the ideas chosen for the voting list.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
   // The page that lists our public apps. The menu and About this app link to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
@@ -20,6 +20,11 @@ self.APP = {
     { id: 'reinstall-6.1', title: 'Put Chore Pay on each phone again', steps: ['Until now, phones could mix up Chore Pay and Print List. This gives Chore Pay its own place.', 'On each phone, remove the Chore Pay icon. If it asks about deleting data, leave that unticked.', 'Open Chore Pay in Chrome, then use More, Put it on your phone.'] }
   ],
   notes: [
+    { version: '7.5.0', date: 'December 30, 2026', main: 'Vote on what comes next.', items: [
+      'Vote on ideas, under More: give a thumbs up or a thumbs down to ideas for the app. You have only a few thumbs up, so pick the ones you want most.',
+      'The same screen shows what’s planned and what’s already here. The list can change every Sunday.',
+      'Votes send your thumbs and a random number for your phone, so each phone counts once. No name or email.'
+    ] },
     { version: '7.4.0', date: 'December 29, 2026', main: 'Feedback has a plain Comment choice.', items: [
       'Under Feedback, choose Comment when it isn’t an idea, a problem or a question.'
     ] },
