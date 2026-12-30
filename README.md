@@ -33,6 +33,7 @@ If `version.js` is not changed, phones keep the old copy and see no message.
 | `google.js` | Google's sign-in button |
 | `privacy.html` | The privacy page that Google sign-in links to |
 | `kit.js`, `kit.css` | Parts shared with our other apps: feedback, updates, Help, themes, read aloud |
+| `vote.js`, `vote.css` | Vote on ideas. The list comes from the App Feedback script. The same in every app that has it |
 | `sw.js` | Fast opening and updates |
 | `config.js` | The address of the Google Apps Script web app |
 | `manifest.webmanifest`, `icon-*.png` | Home screen name and icon |
