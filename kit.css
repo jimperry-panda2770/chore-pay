@@ -44,3 +44,5 @@ html[data-text=xl] #ksheet div.seg, html[data-text=xxl] #ksheet .seg { display: 
 .kcard { display: grid; gap: .5rem; padding: .9rem; margin: 0 0 1rem; background: var(--p); color: var(--i); border: 2px solid var(--go); border-radius: 14px; } .kcard h2, .kcard p { margin: 0; } .kcard h2 { font-size: 1.15em; }
 .rd { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; } .rd .ico { width: 1.6rem; height: 1.6rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 html[data-text=large] { font-size: 118%; } html[data-text=xl] { font-size: 136%; } html[data-text=xxl] { font-size: 160%; }
+/* The four kinds of feedback sit two by two, so the words fit at every text size */
+#ksheet fieldset.seg:has([name=kind]) { display: grid; grid-template-columns: 1fr 1fr; } #ksheet fieldset.seg:has([name=kind]) legend { grid-column: 1/-1; } #ksheet fieldset.seg:has([name=kind]) label { border: 2px solid var(--e); margin: 0 -2px -2px 0; }

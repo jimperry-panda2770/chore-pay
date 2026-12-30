@@ -847,7 +847,7 @@ function helpSheet() {
 }
 APP.careful = () => S && !S.me.admin ? 'Your parent sees your comment too, with your name, and can answer it. Leave out pay amounts.' : 'Leave out names and pay amounts.';
 // A child's comment also goes to the parent, who can answer it in the app.
-APP.also = async ({ id, kind, comment }) => { if (!S || S.me.admin) return; S = await send('sendFeedback', { id: 'B-' + id, kind: kind === 'Problem' ? 'Problem' : 'Idea', text: (kind === 'Question' ? 'Question: ' : '') + comment }); loadedAt = Date.now(); draw(true); };
+APP.also = async ({ id, kind, comment }) => { if (!S || S.me.admin) return; S = await send('sendFeedback', { id: 'B-' + id, kind: kind === 'Problem' ? 'Problem' : 'Idea', text: (kind === 'Question' || kind === 'Comment' ? kind + ': ' : '') + comment }); loadedAt = Date.now(); draw(true); };
 APP.max = 480;
 APP.redraw = () => { if (S) draw(true); }; APP.resized = navRoom;
 APP.fixed = 'Pay stubs and reports always print in plain black and white.';
