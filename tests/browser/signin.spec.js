@@ -1,0 +1,24 @@
+'use strict';
+// Getting in, staying in and getting out. The real rules are in the family's private script. These tests cover the app's side.
+const { test, expect, raw, saved, everything, kit, title, more, tap } = require('./site.js'), { TOKEN, family } = require('../samples.js');
+const code = async (page, name, number) => { const box = page.locator('#signin'); await box.locator('[name=name]').fill(name); await box.locator('[name=code]').fill(number); await box.locator('[type=submit]').click(); };
+
+test('a name and code get someone in, and a wrong one says so', async ({ page, site }) => {
+  const script = await site.open(page, null); expect(await raw(page, site.key)).toBeNull(); await code(page, 'fern', '111111'); await expect(page.locator('#signin .error')).toHaveText('That name and code don’t match.'); expect(await raw(page, site.key)).toBeNull(); await page.locator('#signin [name=code]').fill('246802'); await page.locator('#signin [type=submit]').click(); await expect(title(page)).toHaveText('Hi, Fern');
+  expect(await raw(page, site.key)).toBe(TOKEN); expect(JSON.stringify(await everything(page)), 'the code is never kept').not.toContain('246802'); expect(script.asked.filter(b => b.code).map(b => b.action)).toEqual(['signIn', 'signIn']); await page.reload(); await expect(title(page)).toHaveText('Hi, Fern');
+});
+test('Google’s button gets someone in, and hands over only its signed note', async ({ page, site }) => { const script = await site.open(page, null); await page.getByRole('button', { name: 'Sign in with Google' }).click(); await expect(title(page)).toHaveText('Hi, Fern'); expect(script.sent('google')).toHaveLength(1); expect(script.sent('google')[0]).toMatchObject({ credential: 'made-up-note' }); expect(JSON.stringify(await everything(page))).not.toContain('made-up-note'); });
+test('a Google account that isn’t on the list doesn’t get in', async ({ page, site }) => { await site.open(page, null); await page.evaluate(() => { window.note = 'someone-else'; }); await page.getByRole('button', { name: 'Sign in with Google' }).click(); await expect(page.locator('.signin')).toContainText('isn’t on the list'); expect(await raw(page, site.key)).toBeNull(); });
+test('signing out forgets the person, but keeps how the app looks', async ({ page, site }) => {
+  await site.open(page, 'P1', family(), { more: { 'chore-pay.look': '{"look":"grape","mode":"dark","text":"large"}' } }); await more(page, 'Sign out'); await tap(page, 'Sign out'); await expect(page.locator('#signin')).toBeAttached(); expect(await raw(page, site.key)).toBeNull(); expect(await raw(page, 'chorepay.checks')).toBeNull(); expect((await saved(page, 'chore-pay.look')).look).toBe('grape'); await expect(page.locator('body')).not.toContainText('A kite');
+  await page.reload(); await expect(page.locator('#signin')).toBeAttached();
+});
+test('when the family’s script says so, the person is signed out', async ({ page, site }) => { const script = await site.open(page); script.refuse(() => ({ ok: false, error: 'Please sign in again.', signOut: true })); await page.locator('main .act').first().click(); await expect(page.locator('#signin')).toBeAttached(); expect(await raw(page, site.key)).toBeNull(); });
+test('after 30 days without opening it, the app asks for a new sign-in. Before that, it doesn’t', async ({ page, site }) => {
+  const DAY = 864e5, now = new Date('2027-01-06T12:00:00').getTime(); await site.open(page, 'P1', family(), { more: { 'chore-pay.used': String(now - 29 * DAY) } }); await expect(title(page)).toHaveText('Hi, Fern'); await page.evaluate(t => localStorage.setItem('chore-pay.used', t), String(now - 31 * DAY)); await page.reload(); await expect(page.locator('#signin')).toBeAttached(); expect(await raw(page, site.key)).toBeNull();
+});
+test('a child is never shown the parent’s screens, whatever is tapped', async ({ page, site }) => {
+  const script = await site.open(page, 'P1'); await expect(page.locator('nav.tabs button > span:not(.count)')).toHaveText(['Home', 'Add work', 'Calendar', 'My work', 'More']); await expect(page.locator('body')).not.toContainText('Moss'); script.asked.length = 0;
+  for (const t of ['review', 'pay', 'reports', 'setup']) { await page.evaluate(x => { const b = document.createElement('button'); b.dataset.do = 'tab'; b.dataset.tab = x; document.querySelector('#app').append(b); b.click(); }, t); await expect(title(page), t).not.toHaveText(/Review work|^Pay$|Reports|Set up/); } expect(script.asked).toEqual([]);
+});
+test('a damaged or missing settings value never stops the app', async ({ page, site }) => { await site.open(page, 'P1', family(), { more: { 'chorepay.checks': '{not json', 'chore-pay.look': '{not json', 'chore-pay.used': '"yesterday"', 'chore-pay.outbox': '7', 'chore-pay.tasks': 'x' } }); await expect(title(page)).toHaveText('Hi, Fern'); await more(page, 'Appearance'); await expect(kit(page).locator('h2')).toHaveText('Appearance'); });

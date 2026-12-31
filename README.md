@@ -12,14 +12,15 @@ It needs a name and code to sign in. Names, codes and pay records are kept in th
 - **Parent:** review work, assign it ahead of time, set rates and steps, record payments, run reports, and answer app requests.
 - **Everyone:** search, searchable help, a walkthrough, star ratings, update messages, six themes, four text sizes, read aloud and screen reader support.
 
-## Publishing an update
+## Changing the app
 
-1. Open `version.js`. Raise the version number (for example `6.0.0` to `6.1.0`) and add a note at the top of the list saying what changed.
+`main` is what the family uses, so nothing goes there directly. Each change gets its own branch and pull request, and merging publishes it.
+
+1. When a file people download changes, raise the version in `version.js` and `CHANGELOG.md`, and say what changed. Otherwise phones keep the old copy and see no message.
 2. If the update needs a new `Code.gs`, deploy that first. See "Updating the script" below.
-3. Upload every changed file **together with `version.js`** in one commit to **main**. Start the commit title with the version, such as `v6.1.0: Add weekly totals`, and summarize the changes in the description.
-4. People see "An update is ready" with your notes. It installs when they tap **Update now**.
-
-If `version.js` is not changed, phones keep the old copy and see no message.
+3. Run `npm ci`, then `npm run checks` for the quick checks, or `npm test` for everything. [docs/testing.md](docs/testing.md) explains them, and [docs/how-it-works.md](docs/how-it-works.md) says what is saved and what is sent.
+4. Open a pull request. Start its title with the version, such as `v7.6.0: Add weekly totals`.
+5. After it is merged, people see "Update ready" with your notes. It installs when they tap **Update now**.
 
 **Never replace `config.js` when updating.** It holds this family's web app address.
 
@@ -37,6 +38,7 @@ If `version.js` is not changed, phones keep the old copy and see no message.
 | `sw.js` | Fast opening and updates |
 | `config.js` | The address of the Google Apps Script web app |
 | `manifest.webmanifest`, `icon-*.png` | Home screen name and icon |
+| `CLAUDE.md`, `CHANGELOG.md`, `.claude/`, `.github/`, `docs/`, `scripts/`, `tests/` | Rules, checks, tests and guides. Never downloaded by people |
 
 The Google script, `Code.gs`, is kept in the Google Sheet and is not in this repository. **Never upload names, pay records or a history import file here.** Deleted files stay visible in a public repository's history.
 
