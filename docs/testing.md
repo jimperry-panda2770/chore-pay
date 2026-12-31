@@ -43,7 +43,7 @@ The tests name these.
 
 - **Screen readers hear the wrong name for some pop-ups.** Both kinds use the same `id` for their title, so More, Help, Feedback and Appearance are announced with the name of the last other pop-up, or none. In `app.spec.js`.
 - **On the smallest phones,** 320 by 568, some words run past their buttons: Calendar in the bottom row, and choices side by side in Appearance, Assign work and "What did you do with it?". Phones with wide letters show it most. With the largest words, some screens also scroll sideways. In `layout.spec.js`, with limits.
-- **With the largest words on any phone,** Calendar and theme names run a little past their places. In `layout.spec.js`.
+- **With the largest words on any phone,** Calendar and theme names run a little past their places. With wide letters, "Set up" in More and "Check for an update" do too. In `layout.spec.js`.
 - **A very long word without spaces,** 30 letters or more, in the name of work or a step makes the page wider than a phone, so it scrolls sideways or shrinks. In `layout.spec.js`.
 - **Headings that open are 43 pixels tall.** Our rule is 44. In `layout.spec.js`.
 

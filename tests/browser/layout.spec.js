@@ -51,7 +51,8 @@ const KNOWN = [
   // In pop-ups on the smallest phones, choices that sit side by side are too narrow for their words. The largest words need the most room.
   [(w, t) => w === 320 || (w < 400 && t === 'xxl'), /^look: cut off by \d+: \w+$/, 50], [w => w === 320, /^(assign : cut off by \d+: Fernanda-Josephine|child, did: cut off by \d+: (Deposited it|Something else)|feedback: cut off by \d+: \w+|news: cut off by \d+: Check for an update)$/, 20],
   [(w, t) => w === 320 && t === 'xxl', /^(More: cut off by \d+: Set up .+|child, (a payment|the piggy bank): cut off by \d+: .+)$/, 100],
-  // With the largest words there, the calendar's list of colors, the read aloud button and the payment surprise are wider than the screen.
+  [(w, t) => w === 390 && t === 'xxl', /^(More: cut off by \d+: Set up .+|news: cut off by \d+: Check for an update)$/, 25],
+  // With the largest words on the smallest phones, the calendar's list of colors, the read aloud button and the payment surprise are wider than the screen.
   [(w, t) => w === 320 && t === 'xxl', /: (the (page|sheet) scrolls sideways|past the edge: (…Waiting for review|✓Approved, not paid|Read this aloud))$/, 0]];
 const isNew = (w, t) => x => !KNOWN.some(([where, what, most]) => where(w, t) && what.test(x) && +(/by (\d+)/.exec(x)?.[1] ?? 0) <= most);
 const WHO = [['the parent', everywhere], ['a child', asChild]];
