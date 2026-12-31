@@ -1,0 +1,96 @@
+# Changelog
+
+What changed in each version, for developers. People using the app see the notes in `version.js` instead.
+The newest version is first, and must match `version` in `version.js`. The checks fail if it doesn't.
+
+Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **Saved data** (any change to what is stored, and how it is upgraded).
+
+Versions up to 7.5.0 were copied from `version.js` when this file was started. Older ones than 4.0.0 weren't written down.
+
+## [7.5.0] - 2026-12-30
+
+### Changed
+- Vote on ideas, under More: give a thumbs up or a thumbs down to ideas for the app. You have only a few thumbs up, so pick the ones you want most.
+- The same screen shows what’s planned and what’s already here. The list can change every Sunday.
+- Votes send your thumbs and a random number for your phone, so each phone counts once. No name or email.
+- For developers: rules, automatic checks and tests. No file that people download changed for this.
+
+## [7.4.0] - 2026-12-29
+
+### Changed
+- Under Feedback, choose Comment when it isn’t an idea, a problem or a question.
+
+## [7.3.0] - 2026-12-26
+
+### Changed
+- Saving, approving, paying and signing in now show a message that stays until it’s finished, so an extra tap can’t do anything by mistake.
+- It ends with a tick and what happened, such as Saved or Payment recorded.
+- If the connection is slow, it says so and asks you to keep the app open.
+
+## [7.2.0] - 2026-12-26
+
+### Changed
+- For the parent: When you pay, choose More than one way and enter each amount. The app checks that they add up.
+- For the parent: It stays one payment. Pay stubs, reports and search show each part.
+- For children: If you were paid in two ways, such as cash and a check, your payment shows how much of each.
+- For children: You can say what you did with each part.
+
+## [7.1.0] - 2026-12-26
+
+### Changed
+- For children: Some work has steps now. Tap Steps to see them, and check off each one as you go.
+- For children: Your checks are saved, so you can stop and come back. You can still tap I did it if some aren’t checked.
+- For the parent: Give each kind of work its own steps under Set up. Suggest steps fills in a starter list you can change.
+- For the parent: Review shows which steps were done. Ask a question can send back just the steps to do again.
+
+## [7.0.2] - 2026-12-26
+
+### Changed
+- More of our apps is now its own choice in the menu. It opens the list of all our apps.
+- Credits is now called About this app. It still shows who made it.
+
+## [7.0.1] - 2026-12-26
+
+### Changed
+- The read aloud button is now a letter A with sound waves, so it doesn’t look like a volume switch.
+
+## [7.0.0] - 2026-12-26
+
+### Changed
+- For children: You can sign in with Google once your parent adds your address. Your code still works.
+- For the parent: Sign in with Google. Add your own address and each child’s under More, Set up. Only people you list can get in.
+- For the parent: Codes keep working until you turn them off, one person at a time.
+
+## [6.1.0] - 2026-12-26
+
+### Changed
+- Search your work and payments by date, note or kind of work.
+- Six color themes, including Fantastic, in light and dark. Four text sizes and high contrast.
+- The speaker button reads the screen aloud.
+- Give the app 1 to 5 stars and send ideas from the speech bubble at the top.
+- For children: Payments and your app requests are under More. Your parent still sees and answers your requests.
+- For the parent: Search covers every child. Set up is under More now.
+- For the parent: If an update needs you to do something in Google, a card shows the steps when you open the app.
+- Help has a search box, and shows the version at the top.
+- If you don’t open the app for 30 days, it asks you to sign in again.
+
+## [6.0.0] - 2026-12-25
+
+### Changed
+- For children: Send an idea or report a problem from Home, and see the answer in the app.
+- For the parent: Children can send app requests. New ones show on Review, where you can answer them.
+- When an update is ready, you see what it adds first. Update now, or choose Later.
+- Help now has What’s new, and steps for putting the app on your phone.
+
+## [5.0.0] - 2026-12-23
+
+### Changed
+- A quick walkthrough you can run anytime from Help.
+- For the parent: A setup wizard for work, rates, children and the pay reminder.
+- Dark mode that follows your phone, and better layouts for large text.
+
+## [4.0.0] - 2026-12-23
+
+### Changed
+- A calendar that shows assigned, finished and paid work in different colors.
+- Filters for the calendar and every list.
