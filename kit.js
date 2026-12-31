@@ -22,8 +22,8 @@ const ACTIONS = {}; let onClose = null;
 /* ---------- Sheets ---------- */
 function open(title, html, closeWord = 'Close') {
   hush(); onClose = null;
-  sheet.innerHTML = `<div class="bar"><h2 id="sheet-title" tabindex="-1">${title}</h2>${speech ? `<button class="round" type="button" data-k="read" aria-label="Read this aloud">${icon('aloud')}</button>` : ''}</div><div class="body">${html}</div><div class="foot"><button class="btn" type="button" data-k="close">${closeWord}</button></div>`;
-  if (!sheet.open) sheet.showModal(); $('.body', sheet).scrollTop = 0; $('#sheet-title').focus({ preventScroll: true });
+  sheet.innerHTML = `<div class="bar"><h2 id="ksheet-title" tabindex="-1">${title}</h2>${speech ? `<button class="round" type="button" data-k="read" aria-label="Read this aloud">${icon('aloud')}</button>` : ''}</div><div class="body">${html}</div><div class="foot"><button class="btn" type="button" data-k="close">${closeWord}</button></div>`;
+  if (!sheet.open) sheet.showModal(); $('.body', sheet).scrollTop = 0; $('#ksheet-title').focus({ preventScroll: true });
 }
 const close = () => { if (sheet.open) sheet.close(); };
 sheet.addEventListener('close', () => { hush(); const f = onClose; onClose = null; f?.(); });
@@ -34,12 +34,15 @@ ACTIONS.close = close;
 
 /* ---------- Read aloud, with the phone's own voices ---------- */
 const speech = window.speechSynthesis; let reading = 0;
+// Only voices stored on this device: some others send the words, which can be names and pay, over the internet.
+const ownVoice = () => { const v = (speech?.getVoices() || []).filter(x => x.localService && /^en/i.test(x.lang)); return v.find(x => x.default) || v.find(x => /^en.US/i.test(x.lang)) || v[0]; };
+const voices = () => { document.documentElement.dataset.voice = ownVoice() ? 'yes' : 'no'; }; voices(); speech?.addEventListener?.('voiceschanged', voices); setTimeout(voices, 1500);
 function hush() { reading++; try { speech?.cancel(); } catch { /* nothing to stop */ } document.querySelectorAll('.now-reading').forEach(x => x.classList.remove('now-reading')); const b = $('[data-k=read].on'); if (b) { b.classList.remove('on'); b.innerHTML = icon('aloud'); b.setAttribute('aria-label', b.dataset.label || 'Read this aloud'); } }
-function speak(text) { if (!speech) return; try { speech.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; speech.speak(u); } catch { /* no voice here */ } }
+function speak(text) { const v = ownVoice(); if (!v) return; try { speech.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; speech.speak(u); } catch { /* no voice here */ } }
 // What a piece of the screen says, without the names of its buttons
 const wordsIn = p => { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), out = []; for (let n; (n = w.nextNode());) { const e = n.parentElement, b = e.closest('button, select, svg, [aria-hidden=true], .sr, .hide'); if (n.data.trim() && (!b || !p.contains(b) || b.matches('.item, .line, .ln')) && e.checkVisibility?.() !== false) out.push(n.data.trim()); } return out.join(' ').replace(/ ([,.])/g, '$1'); };
 ACTIONS.read = b => {
-  if (b.classList.contains('on')) return hush();
+  if (b.classList.contains('on') || !ownVoice()) return hush();
   hush(); const run = reading, box = b.closest('dialog') || $('main') || document.body;
   const parts = [...box.querySelectorAll('[data-read],h1,h2,h3,p,li,summary,dt,dd,label,small,.nums > div,button.ln,tr,.line,.big,.alt')].filter(x => (x.offsetParent || x.closest('dialog')) && !x.closest('.foot') && !x.closest('[aria-hidden=true]') && !x.parentElement.closest('[data-read],li,p,label,.nums > div,button.ln'));
   b.dataset.label = b.getAttribute('aria-label'); b.classList.add('on'); b.innerHTML = icon('stop'); b.setAttribute('aria-label', 'Stop reading');
@@ -47,7 +50,7 @@ ACTIONS.read = b => {
     if (run !== reading) return; parts[i - 1]?.classList.remove('now-reading'); const p = parts[i++]; if (!p) return hush();
     const t = p.dataset.read || wordsIn(p); if (!t) return next();
     p.classList.add('now-reading'); p.scrollIntoView({ block: 'nearest' });
-    const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.onend = next; u.onerror = () => { if (run === reading) hush(); }; speech.speak(u);
+    const u = new SpeechSynthesisUtterance(t), v = ownVoice(); if (!v) return hush(); u.voice = v; u.lang = v.lang; u.onend = next; u.onerror = () => { if (run === reading) hush(); }; speech.speak(u);
   }; next();
 };
 

@@ -241,3 +241,19 @@ html:is([data-text=xl], [data-text=xxl]) nav.tabs button { font-size: .7rem; } h
 .stp { border: 0; margin: 0; padding: 0; min-width: 0; } .stp .check { align-items: flex-start; padding: .55rem .5rem; border-bottom: 1px solid var(--rule); font-weight: 400; cursor: pointer; } .stp .check:nth-of-type(even) { background: var(--band); } .stp .check:has(:checked) { background: var(--pick); } .stp-g { display: block; color: var(--red); font-size: .92rem; }
 .stp-see ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; } .stp-see li { display: flex; gap: .5rem; align-items: flex-start; } .stp-see svg { width: 1.2rem; height: 1.2rem; margin-top: .15rem; flex: none; } .stp-see li:not(.y) { font-weight: 700; }
 .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: .6rem; margin: .4rem 0 .7rem; }
+
+/* Read aloud hides when this device has no voice of its own */
+html[data-voice=no] [data-k=read] { display: none !important; }
+/* Room for long words, large words and small phones */
+.choices label, .check, .stp-see li, .pays, .legend .chip { overflow-wrap: anywhere; } .choices label, .check > * { min-width: 0; } .check input { min-width: 1.4rem; }
+#party > * { flex-shrink: 0; } #party .btn { max-width: 100%; } #party[open] { justify-content: safe center; } #ksheet .body { grid-auto-rows: max-content; } #ksheet .btn, #sheet .btn { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  html:is([data-text=xl], [data-text=xxl]) #ksheet .looks { grid-template-columns: 1fr 1fr; } html[data-text=xxl] nav.tabs button { font-size: .53rem; }
+  html[data-text=xxl] :is(.line, #ksheet .line) { flex-wrap: wrap; row-gap: .1rem; } html[data-text=xxl] #ksheet .line small { flex: 1 0 100%; max-width: 100%; padding-bottom: .4rem; overflow-wrap: anywhere; } html[data-text=xxl] .legend .chip { white-space: normal; } html[data-text=xxl] .legend li { max-width: 100%; }
+}
+@media (max-width: 360px) {
+  nav.tabs button { padding: 0; font-size: .7rem; } html[data-text=xxl] nav.tabs button { font-size: .5rem; }
+  .choices label { padding: .6rem .4rem .6rem 2.1rem; } .choices input { left: .6rem; } #ksheet .looks, #ksheet div.seg { grid-template-columns: 1fr 1fr; } #ksheet div.seg { display: grid; } #ksheet div.seg label { border: 2px solid var(--e); } #ksheet div.seg label:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  html[data-text=xxl] #ksheet :is(.looks, .seg) label { padding-inline: 0; font-size: .82em; } #ksheet .seg label { font-size: .92em; }
+  html[data-text=xxl] .choices { grid-template-columns: 1fr; } #party { padding-inline: .8rem; } html[data-text=xxl] header.top > .who { font-size: 1rem; } html[data-text=xxl] #party h2 { font-size: 1.5rem; } html[data-text=xxl] #ksheet h2 { font-size: .95em; } html[data-text=xxl] .titled { flex-wrap: wrap; }
+}

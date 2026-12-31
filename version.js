@@ -5,7 +5,7 @@
 self.APP = {
   id: 'chore-pay',
   name: 'Chore Pay',
-  version: '7.5.0',
+  version: '7.5.1',
   url: 'https://jimperry-panda2770.github.io/chore-pay/',
   // The address that receives feedback. It adds feedback and votes, and gives back only the ideas chosen for the voting list.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
@@ -20,6 +20,11 @@ self.APP = {
     { id: 'reinstall-6.1', title: 'Put Chore Pay on each phone again', steps: ['Until now, phones could mix up Chore Pay and Print List. This gives Chore Pay its own place.', 'On each phone, remove the Chore Pay icon. If it asks about deleting data, leave that unticked.', 'Open Chore Pay in Chrome, then use More, Put it on your phone.'] }
   ],
   notes: [
+    { version: '7.5.1', date: 'December 31, 2026', main: 'Large words fit better, and read aloud stays on your phone.', items: [
+      'Read aloud now uses only a voice that is stored on your phone, so names and pay are never sent away to be read. If your phone has no such voice, the button doesn’t show.',
+      'With large words or on a small phone, buttons, themes and the row at the bottom fit. Very long words no longer make the page wider than the screen.',
+      'Screen readers say the right name for More, Help, Feedback and Appearance.'
+    ] },
     { version: '7.5.0', date: 'December 30, 2026', main: 'Vote on what comes next.', items: [
       'Vote on ideas, under More: give a thumbs up or a thumbs down to ideas for the app. You have only a few thumbs up, so pick the ones you want most.',
       'The same screen shows what’s planned and what’s already here. The list can change every Sunday.',
