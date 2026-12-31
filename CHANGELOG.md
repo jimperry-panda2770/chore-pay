@@ -7,6 +7,18 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 7.5.0 were copied from `version.js` when this file was started. Older ones than 4.0.0 weren't written down.
 
+## [7.5.1] - 2026-12-31
+
+### Fixed
+- The shared pop-ups have their own title `id`, so screen readers say the right name.
+- Words fit their buttons on a 320 pixel phone and with the largest words, also with wide letters.
+- Before the first payment, Pay and Payments no longer stop partway with an error. The page kept the wrong title, and its buttons lost their names for screen readers.
+- A very long word in a name, work, a step, a goal or a note wraps, and no longer makes the page wider.
+- Headings that open are at least 44 pixels tall.
+
+### Security
+- Read aloud uses only voices stored on the device. Others send the words, which can include names and pay, to be read elsewhere. Without one, the button is hidden.
+
 ## [7.5.0] - 2026-12-30
 
 ### Changed

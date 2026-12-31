@@ -45,8 +45,9 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 7. The spreadsheet download puts a `'` before anything that could be a formula. Keep that.
 8. Scripts come from the app itself and Google's sign-in button. No inline code or `eval`. The policy allows inline styles only because Google's button needs them. Our own looks stay in the style files.
 9. Don't add packages or frameworks without a clear need and Jim's approval. Nothing in `node_modules` may reach the people using the app.
-10. Test information is always made up. Never use the real family's names. Tests talk to a pretend script in `tests/browser/family.js`.
-11. When what is kept or sent changes, `privacy.html`, Help and README say so in the same version. Google's sign-in links to `privacy.html`, and Print List uses it too.
+10. Read aloud uses only voices on the device, because others send the words away.
+11. Test information is always made up. Never use the real family's names. Tests talk to a pretend script in `tests/browser/family.js`.
+12. When what is kept or sent changes, `privacy.html`, Help and README say so in the same version. Google's sign-in links to `privacy.html`, and Print List uses it too.
 
 ## Versions
 - `version.js` is the source of the version and what people read. `CHANGELOG.md` is for developers. Both change together, or the checks fail.

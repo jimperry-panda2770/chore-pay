@@ -1,6 +1,6 @@
 'use strict';
 // Script and HTML injection: words from people, files and other services must be shown as words. They may never become part of the page.
-const { test, expect, APP, sheet, kit, party, busy, title, settle, tap, answer } = require('./site.js'), { TODAY, family, entry, ideas } = require('../samples.js');
+const { test, expect, APP, sheet, kit, party, busy, title, settle, go, more, tap, answer } = require('./site.js'), { TODAY, family, entry, ideas } = require('../samples.js');
 const TAG = '<img src=x data-evil onerror="window.evil=1">', SHORT = '<i data-evil>x</i>', QUOTE = '" data-evil x="', AWFUL = { 'a picture that runs code': TAG, 'a short tag': SHORT, 'breaking out of a label': QUOTE, 'breaking out of a label with the other quote': "' data-evil x='" };
 const harmless = async (page, where) => { expect(await page.evaluate(() => [...document.querySelectorAll('[data-evil], main script, dialog script, #print script, iframe, object, embed')].map(e => e.outerHTML)), where).toEqual([]); expect(await page.evaluate(() => window.evil), where).toBeUndefined(); };
 // Every place where a family types something holds the harmful words, as if someone had typed them on another phone.
@@ -9,8 +9,6 @@ const poison = bad => { const d = family(), steps = [{ text: bad, done: false, a
   d.payments = [{ ...d.payments[0], method: bad, check: bad, did: bad, note: bad }, { ...d.payments[0], id: 'y2', personId: 'P1', method: 'Split', check: bad, parts: { Cash: 500, Check: 1000, Other: 0 }, did: bad }]; d.goals = d.goals.map(g => ({ ...g, name: bad })); d.feedback = ['New', 'Planned', 'Declined'].map((status, i) => ({ ...d.feedback[0], id: `b${i}`, kind: i ? bad : 'Idea', text: bad, reply: bad, status, seen: false })); return d; };
 const press = async (page, name, id, where) => { await page.evaluate(([a, i]) => { const b = document.createElement('button'); b.dataset.do = a; b.dataset.id = i; document.body.append(b); b.click(); b.remove(); }, [name, id]); await page.waitForTimeout(20); await harmless(page, `${where}: ${name}`); };
 const each = async (page, list, where) => { for (const [name, id = ''] of list) { await press(page, name, id, where); if (await sheet(page).locator('.stp-ed summary').count()) { await sheet(page).locator('.stp-ed summary').click(); await sheet(page).getByRole('button', { name: 'Suggest steps' }).click(); await harmless(page, 'suggesting steps'); } for (const d of [sheet, kit]) if (await d(page).isVisible()) await page.keyboard.press('Escape'); } };
-// A very long word without spaces makes the page wider than a phone, which layout.spec.js names. The test tool can't aim at the bottom row then.
-const go = (page, tab) => page.locator('nav.tabs button', { hasText: tab }).evaluate(b => b.click()), more = async (page, name) => { await go(page, 'More'); await kit(page).locator('.line', { hasText: name }).first().click(); };
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => { window.print = () => {}; }); await page.emulateMedia({ reducedMotion: 'reduce' }); });
 
 for (const [how, bad] of Object.entries(AWFUL)) test(`harmful words anywhere do nothing on the parent’s screens (${how})`, async ({ page, site }) => {

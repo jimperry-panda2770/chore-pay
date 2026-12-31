@@ -1,6 +1,6 @@
 'use strict';
 // Fits every screen, and can be used by everyone. The automatic check finds many problems, but not all of them.
-const { AxeBuilder } = require('@axe-core/playwright'), { test, expect, APP, sheet, kit, party, settle, tap, answer } = require('./site.js'), { family, entry, LOOK, ideas } = require('../samples.js');
+const { AxeBuilder } = require('@axe-core/playwright'), { test, expect, APP, sheet, kit, party, settle, go, tap, answer } = require('./site.js'), { family, entry, LOOK, ideas } = require('../samples.js');
 const SCREENS = [[320, 568, 'small phone'], [390, 844, 'phone'], [844, 390, 'phone on its side'], [820, 1180, 'tablet'], [1440, 900, 'computer']];
 // Words past the edge of the screen or of their button, sideways scrolling, and buttons that cover each other. The calendar cuts long names on purpose, and says them in full to a screen reader.
 const problems = page => page.evaluate(() => {
@@ -19,8 +19,6 @@ async function axe(page) { const { violations } = await new AxeBuilder({ page })
   // A day in the calendar shows short marks, such as a circle, and says them in full to a screen reader. That is on purpose.
   return violations.map(v => ({ ...v, nodes: v.nodes.filter(n => !(v.id === 'label-content-name-mismatch' && n.html.includes('data-do="day"'))) })).filter(v => v.nodes.length).map(v => `${v.id}: ${v.nodes.map(n => `${n.target} ${n.any[0]?.message ?? n.all[0]?.message ?? ''}`).join(' | ')}`); }
 const small = page => page.evaluate(() => { const box = document.querySelector('dialog[open]') || document.querySelector('#app'); return [...box.querySelectorAll('button, .btn, summary, .seg label, .choices label, .looks label, .check, .stars label, select, textarea, input:not([type=radio], [type=checkbox])')].filter(e => { const r = e.getBoundingClientRect(); return e.checkVisibility() && !e.closest('.cal') && !e.matches('.link') && (r.height < 43.5 || r.width < 43.5); }).map(e => { const r = e.getBoundingClientRect(); return `small: ${e.innerText?.slice(0, 30) || e.getAttribute('aria-label') || e.name || e.className} ${Math.round(r.width)}x${Math.round(r.height)}`; }); });
-// Where a page is wider than a phone, which KNOWN names, the test tool can't aim at the bottom row. app.spec.js taps it for real.
-const go = (page, tab) => page.locator('nav.tabs button', { hasText: tab }).evaluate(b => b.click());
 // Visits every screen, and collects what a check finds on each, so one run shows everything.
 async function everywhere(page, site, look, check) {
   const bad = [], see = async where => { for (const x of await check(page)) bad.push(`${where}: ${x}`); }, more = { 'chore-pay.look': JSON.stringify({ ...LOOK, ...look }) };
@@ -43,27 +41,24 @@ async function asChild(page, site, look, check) {
   for (const [name, id] of [['steps', 'e3'], ['done', 'e3'], ['edit', 'e9'], ['edit', 'e1'], ['goal', 'g1'], ['dropgoal', 'g1'], ['did', 'y1'], ['stub', 'y1'], ['day', '2027-01-06'], ['again', 'w3'], ['tour', '1'], ['more', ''], ['help', '']]) { await page.evaluate(([a, i]) => { const b = document.createElement('button'); b.dataset.do = a; b.dataset.id = i; document.body.append(b); b.click(); b.remove(); }, [name, id]); await settle(page); await see(name); await page.keyboard.press('Escape'); if (await kit(page).isVisible()) await page.keyboard.press('Escape'); }
   await page.evaluate(() => Kit.ACTIONS.goout()); await tap(page, 'Sign out'); await expect(page.locator('#signin')).toBeVisible(); await see('signing in'); return bad;
 }
-// Known and not fixed yet, with a limit in pixels, and a little to spare. Take a line out when it's fixed. Nothing may be added without Jim's yes.
-// GitHub's computers have wider letters, as some phones do. Some of these show only there, and in the tests with wide letters.
-const KNOWN = [
-  // The words in the bottom row run past their places: Calendar, and Reports on the smallest phones.
-  [(w, t) => w === 320 || (w < 400 && t === 'xxl'), /: cut off by \d+: (Calendar|Reports)$/, 20],
-  // In pop-ups on the smallest phones, choices that sit side by side are too narrow for their words. The largest words need the most room.
-  [(w, t) => w === 320 || (w < 400 && t === 'xxl'), /^look: cut off by \d+: \w+$/, 50], [w => w === 320, /^(assign : cut off by \d+: Fernanda-Josephine|child, did: cut off by \d+: (Deposited it|Something else)|feedback: cut off by \d+: \w+|news: cut off by \d+: Check for an update)$/, 20],
-  [(w, t) => w === 320 && t === 'xxl', /^(More: cut off by \d+: Set up .+|child, (a payment|the piggy bank): cut off by \d+: .+)$/, 100],
-  [(w, t) => w === 390 && t === 'xxl', /^(More: cut off by \d+: Set up .+|news: cut off by \d+: Check for an update)$/, 25],
-  // With the largest words on the smallest phones, the calendar's list of colors, the read aloud button and the payment surprise are wider than the screen.
-  [(w, t) => w === 320 && t === 'xxl', /: (the (page|sheet) scrolls sideways|past the edge: (…Waiting for review|✓Approved, not paid|Read this aloud))$/, 0]];
-const isNew = (w, t) => x => !KNOWN.some(([where, what, most]) => where(w, t) && what.test(x) && +(/by (\d+)/.exec(x)?.[1] ?? 0) <= most);
+// The test browser has no voices, and the read aloud button hides without one. This pretends there is one, so the button is checked too.
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => { Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [{ name: 'On the phone', lang: 'en-US', localService: true }], cancel() {}, speak() {}, addEventListener() {} } }); }); });
 const WHO = [['the parent', everywhere], ['a child', asChild]];
 
 for (const [who, visit] of WHO) {
-  for (const [width, height, name] of SCREENS) for (const text of ['normal', 'xxl']) test(`${who}: everything fits on a ${name}, with ${text === 'xxl' ? 'the largest' : 'standard'} words`, async ({ page, site }) => { test.setTimeout(120_000); await page.setViewportSize({ width, height }); expect((await visit(page, site, { text }, problems)).filter(isNew(width, text))).toEqual([]); });
+  for (const [width, height, name] of SCREENS) for (const text of ['normal', 'xxl']) test(`${who}: everything fits on a ${name}, with ${text === 'xxl' ? 'the largest' : 'standard'} words`, async ({ page, site }) => { test.setTimeout(120_000); await page.setViewportSize({ width, height }); expect(await visit(page, site, { text }, problems)).toEqual([]); });
   // GitHub's computers and some phones have wider letters. This makes them wider here too.
-  for (const text of ['normal', 'xxl']) test(`${who}: wide letters fit on a small phone, with ${text === 'xxl' ? 'the largest' : 'standard'} words`, async ({ page, site }) => { test.setTimeout(120_000); await page.setViewportSize({ width: 320, height: 568 }); site.edit('styles.css', /$/, '\n* { font-family: "DejaVu Sans", sans-serif !important; } body, dialog { letter-spacing: .04em; }\n'); expect((await visit(page, site, { text }, problems)).filter(isNew(320, text))).toEqual([]); });
+  for (const text of ['normal', 'xxl']) test(`${who}: wide letters fit on a small phone, with ${text === 'xxl' ? 'the largest' : 'standard'} words`, async ({ page, site }) => { test.setTimeout(120_000); await page.setViewportSize({ width: 320, height: 568 }); site.edit('styles.css', /$/, '\n* { font-family: "DejaVu Sans", sans-serif !important; } body, dialog { letter-spacing: .04em; }\n'); expect(await visit(page, site, { text }, problems)).toEqual([]); });
   for (const look of ['green', 'ocean', 'sunset', 'grape', 'graphite', 'fantastic', 'high contrast']) for (const mode of ['light', 'dark']) test(`${who}: accessibility: ${look}, ${mode}`, async ({ page, site }) => { test.setTimeout(240_000); expect(await visit(page, site, { mode, look: look === 'high contrast' ? 'green' : look, contrast: look === 'high contrast' }, axe)).toEqual([]); });
-  // Known and not fixed yet: headings that open are 43 pixels tall. Our rule is 44. They may not get smaller.
-  test(`${who}: buttons are big enough for a finger`, async ({ page, site }) => { test.setTimeout(120_000); await page.setViewportSize({ width: 390, height: 844 }); expect((await visit(page, site, {}, small)).filter(x => !/^(news|install|Help|child, help): small: .* \d+x43$/.test(x))).toEqual([]); });
+  test(`${who}: buttons are big enough for a finger`, async ({ page, site }) => { test.setTimeout(120_000); await page.setViewportSize({ width: 390, height: 844 }); expect(await visit(page, site, {}, small)).toEqual([]); });
 }
-// Found by the injection tests.
-test('a very long word in the name of work or a step doesn’t make the page wider', async ({ page, site }) => { test.fail(true, 'Known and not fixed yet'); await page.setViewportSize({ width: 390, height: 844 }); const d = family(), long = 'Pneumonoultramicroscopicsilicovolcano'; d.work[0].name = long; d.work[0].steps = [long + long]; await site.open(page, 'P1', d); await go(page, 'Add work'); await page.locator('#entry [name=workId]').first().check({ force: true }); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); });
+// Found by the injection tests. Every main screen, with wide letters too. The words are taken in without aiming at a button, so every screen is measured even when one is too wide.
+for (const as of ['P0', 'P1']) for (const wide of [false, true]) test(`a very long word in names, work, steps and notes doesn’t make the page wider (${as === 'P0' ? 'the parent' : 'a child'}${wide ? ', wide letters' : ''})`, async ({ page, site }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await page.emulateMedia({ reducedMotion: 'reduce' }); if (wide) site.edit('styles.css', /$/, '\n* { font-family: "DejaVu Sans", sans-serif !important; } body, dialog { letter-spacing: .04em; }\n');
+  const d = family(), long = 'Pneumonoultramicroscopicsilicovolcano'; d.work = d.work.map(w => ({ ...w, name: long, steps: [long + long] })); d.people[0].name = long; d.entries = d.entries.map(e => ({ ...e, work: long, note: long + long, reviewNote: long + long })); d.goals[0].name = long + long; d.feedback[0].text = long + long; d.payments = [];
+  await site.open(page, as, d); const wideAt = [], see = async where => { const w = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('dialog[open]')].map(x => x.scrollWidth - x.clientWidth + innerWidth))); if (w > 390) wideAt.push(`${where}: ${w}`); }, tab = t => page.locator('nav.tabs button', { hasText: t }).evaluate(b => b.click());
+  const act = async (name, id) => { await page.evaluate(([a, i]) => { const b = document.createElement('button'); b.dataset.do = a; b.dataset.id = i; document.body.append(b); b.click(); b.remove(); }, [name, id]); await settle(page); await see(name); await page.keyboard.press('Escape'); };
+  await see('the first screen'); for (const t of as === 'P0' ? ['Calendar', 'Pay', 'Reports'] : ['Add work', 'Calendar', 'My work']) { await tab(t); if (t === 'Add work') await page.locator('#entry [name=workId]').first().evaluate(b => b.click()); await see(t); } await page.evaluate(() => Kit.ACTIONS.goideas()); await see('App requests'); if (as === 'P0') { await page.evaluate(() => Kit.ACTIONS.gosetup()); await see('Set up'); }
+  for (const [n, id] of as === 'P0' ? [['ask', 'e1'], ['deny', 'e1'], ['edit', 'e1'], ['done', 'e3'], ['unassign', 'e3'], ['allok', ''], ['assign', ''], ['day', '2027-01-06'], ['pay', 'P1'], ['person', 'P1'], ['work', 'w1'], ['answer', 'b1']] : [['steps', 'e3'], ['done', 'e3'], ['edit', 'e1'], ['goal', 'g1'], ['dropgoal', 'g1'], ['day', '2027-01-06']]) await act(n, id);
+  expect(wideAt).toEqual([]);
+});
