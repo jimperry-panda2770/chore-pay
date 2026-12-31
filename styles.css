@@ -257,3 +257,16 @@ html[data-voice=no] [data-k=read] { display: none !important; }
   html[data-text=xxl] #ksheet :is(.looks, .seg) label { padding-inline: 0; font-size: .82em; } #ksheet .seg label { font-size: .92em; }
   html[data-text=xxl] .choices { grid-template-columns: 1fr; } #party { padding-inline: .8rem; } html[data-text=xxl] header.top > .who { font-size: 1rem; } html[data-text=xxl] #party h2 { font-size: 1.5rem; } html[data-text=xxl] #ksheet h2 { font-size: .95em; } html[data-text=xxl] .titled { flex-wrap: wrap; }
 }
+
+/* The colors the shared kit uses for More, Help, Feedback and messages */
+:root { --kit-bg: var(--paper); --kit-soft: var(--soft); --kit-line: var(--rule); --kit-main: var(--green); --kit-on: var(--on-green); --kit-focus: var(--focus); --kit-font: 400 1rem/1.45 Roboto, system-ui, sans-serif; }
+#ksheet .looks .sw-green i { background: linear-gradient(#12443a 0 38%, #eaf3ee 0 72%, #83dcc0 0); } #ksheet .looks .sw-ocean i { background: linear-gradient(#06364f 0 38%, #cfeaf5 0 72%, #7fd8ef 0); } #ksheet .looks .sw-sunset i { background: linear-gradient(#5e1f1c 0 38%, #ffdccb 0 72%, #ff9f78 0); } #ksheet .looks .sw-grape i { background: linear-gradient(#35185c 0 38%, #e6d8f8 0 72%, #cba6ff 0); } #ksheet .looks .sw-graphite i { background: linear-gradient(#2b2f33 0 38%, #dcdedf 0 72%, #979ca0 0); }
+#ksheet .looks .sw-fantastic i { background: linear-gradient(90deg, #fff 0 9.09%, #ffafc8 0 18.18%, #74d7ee 0 27.27%, #613915 0 36.36%, #000 0 45.45%, #e40303 0 54.54%, #ff8c00 0 63.63%, #ffed00 0 72.72%, #008026 0 81.81%, #004dff 0 90.9%, #750787 0); }
+html[data-text=large] { font-size: 118%; } html[data-text=xl] { font-size: 136%; } html[data-text=xxl] { font-size: 160%; }
+#update:empty { display: none; } main .kcard { margin-bottom: 1rem; }
+.rd { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; } .rd.on { background: var(--green); color: var(--on-green); } .rd .ico { width: 1.6rem; height: 1.6rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* A pop-up's name with Feedback beside it, and Feedback in a corner where there is no bar */
+.headbar { display: flex; align-items: center; gap: .5rem; } .headbar h2 { flex: 1; } .corner { margin-left: auto; } .signin .rd svg { width: 1.6rem; height: 1.6rem; margin: 0; } #party .corner { align-self: flex-end; }
+#ktoast, #backnote { bottom: calc(var(--nav, 0px) + 1rem + env(safe-area-inset-bottom)); }
+@media (max-width: 360px) { html[data-text=xxl] #kfeed .seg label { padding-inline: 0; font-size: .74em; } html[data-text=xxl] #kfeed .foot .btn { padding-inline: 0; font-size: .85em; } html:root[data-text=xxl] #ksheet .seg.vtabs label { padding-inline: 0; font-size: 4.6vw; } }
+#kfeed .check small { font-weight: 400; }

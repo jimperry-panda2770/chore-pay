@@ -21,7 +21,7 @@ test('when the signal is lost, what is on the screen stays and nothing is lost',
 test('a new address in config.js arrives without an update, and is kept for later', async ({ page, context, site }) => {
   await site.open(page); await site.ready(page); site.edit('config.js', /$/, '\nwindow.newer = 1;\n'); await page.reload(); await expect(title(page)).toHaveText('Review work'); expect(await page.evaluate(() => window.newer)).toBe(1); await context.setOffline(true); await page.reload(); expect(await page.evaluate(() => window.newer)).toBe(1);
 });
-test('Help, Appearance and the other shared screens work without a signal', async ({ page, context, site }) => { await site.open(page, 'P1'); await site.ready(page); await context.setOffline(true); for (const name of ['Appearance', 'What’s new', 'Put it on your phone', 'About this app']) { await more(page, name); await expect(kit(page).locator('h2')).toBeVisible(); await page.keyboard.press('Escape'); } });
+test('Help, Appearance and the other shared screens work without a signal', async ({ page, context, site }) => { await site.open(page, 'P1'); await site.ready(page); await context.setOffline(true); for (const name of ['Colors and text size', 'What’s new', 'Put it on your phone', 'About this app']) { await more(page, name); await expect(kit(page).locator('h2')).toBeVisible(); await page.keyboard.press('Escape'); } });
 
 test('Chromium says the app can be installed', async ({ page, context, site }) => {
   await site.open(page); await site.ready(page); const tools = await context.newCDPSession(page), { errors, data: text } = await tools.send('Page.getAppManifest'); expect(errors).toEqual([]); expect(JSON.parse(text).name).toBe('Chore Pay');

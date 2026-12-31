@@ -5,13 +5,18 @@
 self.APP = {
   id: 'chore-pay',
   name: 'Chore Pay',
-  version: '7.5.1',
+  version: '7.6.0',
   url: 'https://jimperry-panda2770.github.io/chore-pay/',
   // The address that receives feedback. It adds feedback and votes, and gives back only the ideas chosen for the voting list.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
   // The page that lists our public apps. The menu and About this app link to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   thanks: 'Read aloud icon by Microsoft, from Fluent System Icons.',
+  // Settings for the shared kit. The app uses data-do for its own buttons, so the kit uses data-k. It needs a signal.
+  buttons: 'k',
+  offline: false,
+  looks: { green: 'Green', ocean: 'Ocean', sunset: 'Sunset', grape: 'Grape', graphite: 'Graphite', fantastic: 'Fantastic' },
+  fixed: 'Only for you, on this phone. Pay stubs and reports always print in plain black and white.',
   // Things an update needs the admin to do in Google. The admin sees them when the app opens. Never put names or private addresses here.
   // Example: { id: 'google-sign-in', title: 'Add Google addresses', url: 'https://script.google.com/home', open: 'Open Apps Script', steps: ['First step.', 'Second step.'] }
   tasks: [
@@ -20,6 +25,14 @@ self.APP = {
     { id: 'reinstall-6.1', title: 'Put Chore Pay on each phone again', steps: ['Until now, phones could mix up Chore Pay and Print List. This gives Chore Pay its own place.', 'On each phone, remove the Chore Pay icon. If it asks about deleting data, leave that unticked.', 'Open Chore Pay in Chrome, then use More, Put it on your phone.'] }
   ],
   notes: [
+    { version: '7.6.0', date: 'December 31, 2026', main: 'Your phone’s Back button works, and Feedback is on every screen.', items: [
+      'Your phone’s Back button closes what’s open, or goes back to the first screen. There, press it twice to leave the app.',
+      'If you typed something, Back asks before it’s lost.',
+      'Feedback is on every screen and pop-up, also when signing in. You can send another without starting over.',
+      'Feedback can include a picture of the screen. It goes only if you tick its box, and tapping it shows all of it first. Names, work and pay are covered.',
+      'Feedback can say which screen and look you were using. You see it first, and can untick it.',
+      'Appearance is now called Colors and text size. Light or dark has the choices System, Light and Dark. System matches your phone, as before.'
+    ] },
     { version: '7.5.1', date: 'December 31, 2026', main: 'Large words fit better, and read aloud stays on your phone.', items: [
       'Read aloud now uses only a voice that is stored on your phone, so names and pay are never sent away to be read. If your phone has no such voice, the button doesn’t show.',
       'With large words or on a small phone, buttons, themes and the row at the bottom fit. Very long words no longer make the page wider than the screen.',

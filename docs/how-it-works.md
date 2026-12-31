@@ -58,12 +58,20 @@ There are two beginnings, with and without a hyphen. Both stay. A renamed `chore
 | --- | --- | --- |
 | The family's script (Google) | At opening, and with every change | The sign-in number and the change |
 | Google sign-in | On the sign-in screen | What Google's own button sends. The app gets back a signed note |
-| The App Feedback script (Google) | When someone presses Send | Stars, kind, comment, the version, whether it was the parent, and a random number for the phone. No name |
+| The App Feedback script (Google) | When someone presses Send | Stars, kind, comment, the version, whether it was the parent, and a random number for the phone. Which screen and look, unless that is unticked. A covered picture of the screen, only if its box is ticked. No name |
 | The App Feedback script (Google) | When someone opens or sends Vote on ideas | To open it, only the app's name. To vote, the thumbs and a random number |
 
 A child's comment also goes to the family's script with their name, so the parent can answer. The form says so.
 
 The tests check each of these. A new address needs Jim's approval, and goes in both `hosts` in `scripts/app-facts.js` and the policy in `index.html`.
+
+## The picture for feedback
+
+Everything is covered unless it's marked `data-safe`. `markFixed()` in `app.js` marks a heading or button only when its whole text is in the list `FIXED`. Anything else is covered, so a new one is safe by default. **Never add a name, a kind of work, an amount or anything a person typed.** Choices that can be ticked always stay covered. `APP.context` names a screen from the same list. `tests/browser/standards.spec.js` opens every screen with made-up names, work and amounts, and fails if one is painted.
+
+## The phone's Back button
+
+The first tab is the first screen, and every other tab is one deeper. `goBack()` goes to the first one. The kit closes pop-ups, and asks before something typed is lost. On the first screen and when signing in, it needs a second press to leave.
 
 ## Offline use and updates
 
@@ -73,7 +81,7 @@ A new version downloads in the background and waits for **Update now**. A downlo
 
 ## How it differs from the template
 
-- **It still has its older `kit.js` and `kit.css`.** `olderKit` in `scripts/app-facts.js` says so, and `npm run check:kit` allows it. `working.js`, `vote.js` and their styles are already the shared ones, and are compared.
+- It uses the shared kit since version 7.6.0, with `buttons: 'k'`, because `data-do` is the app's own. The kit has the look screen, the tasks for the parent and the 30-day sign-in.
 - No `saves.js`, no `data.js` and no backup file: the records are in the Google Sheet, which has its own copies.
 - The policy lets in Google's sign-in button, and the inline styles it needs.
 - It is a family's own app: search engines are asked to stay away, and there is no share button.

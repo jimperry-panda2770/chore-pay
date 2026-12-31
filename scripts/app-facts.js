@@ -26,8 +26,5 @@ module.exports = {
   // Nobody else's code is in the app.
   others: [],
   // Notes this old were written before each version had a main line.
-  noMainUpTo: '6.0.0',
-  // kit.js and kit.css are the older kit, with sign-in, tasks for the admin and Appearance added here. So they aren't compared with PWA-Template's.
-  // Take this line out when the app moves to the shared kit. The check fails until then if kit.js is the new one.
-  olderKit: true
+  noMainUpTo: '6.0.0'
 };
