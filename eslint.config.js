@@ -26,18 +26,17 @@ module.exports = [
   { files: ['*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: { ...browser, ...names('APP') } }, rules: { ...rules, 'no-console': 'error' } },
   // The shared files are written as "const Working = …", so the app can use the name.
   { files: ['*.js'], ignores: ['working.js'], languageOptions: { globals: names('Working') } },
-  { files: ['*.js'], ignores: ['saves.js', 'vote.js'], languageOptions: { globals: names('Saves Vote') } },
-  { files: ['working.js', 'saves.js', 'vote.js'], rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^(Working|Saves|Vote)$' }] } },
+  { files: ['*.js'], ignores: ['saves.js', 'back.js', 'vote.js', 'snapshot.js'], languageOptions: { globals: names('Saves Back Vote Snapshot') } },
+  { files: ['working.js', 'saves.js', 'back.js', 'vote.js', 'snapshot.js'], rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^(Working|Saves|Back|Vote|Snapshot)$' }] } },
   { files: ['version.js', 'sw.js'], rules: { strict: 'off' } },
   { files: ['sw.js'], languageOptions: { globals: names('importScripts') } },
   { files: ['eslint.config.js', 'playwright.config.js', 'scripts/**/*.js', 'tests/**/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'commonjs', globals: node }, rules },
   { files: ['eslint.config.js', 'playwright.config.js', 'scripts/**/*.js'], rules: { 'no-console': 'off' } },
   // Browser tests hand some code to the page, so they use page names too.
-  { files: ['tests/browser/**/*.js'], languageOptions: { globals: { ...browser, ...names('scrollTo scrollY APP Kit Working Vote') } } },
+  { files: ['tests/browser/**/*.js'], languageOptions: { globals: { ...browser, ...names('scrollTo scrollY APP Kit Working Vote Back Snapshot') } } },
   // The app's own files share these through the page. google is Google's sign-in button.
   { files: ['*.js'], languageOptions: { globals: names('Kit Steps GoogleIn google scrollTo scrollY print AudioContext') } },
-  // These files were written before the checks. A choice between two calls, and a few leftover names in the kit, are fine.
-  { files: ['kit.js'], rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^(speak|sendRating)$' }] } },
+  // This file was written before the checks. A choice between two calls is fine.
   { files: ['app.js'], rules: { 'no-unused-vars': ['error', { args: 'none' }] } },
   { files: ['config.js', 'google.js'], rules: { strict: 'off' } },
   // These tests use harmful addresses on purpose, to prove that they do nothing.

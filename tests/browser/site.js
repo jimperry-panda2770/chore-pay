@@ -62,8 +62,8 @@ const test = base.test.extend({
 
 const raw = (page, key) => page.evaluate(k => localStorage.getItem(k), key), saved = async (page, key) => JSON.parse(await raw(page, key));
 const everything = page => page.evaluate(() => ({ ...localStorage }));
-// The app has two kinds of pop-ups: its own, and the kit's for More, Help, Feedback and Appearance.
-const sheet = page => page.locator('dialog#sheet'), kit = page => page.locator('dialog#ksheet'), party = page => page.locator('dialog#party'), busy = page => page.locator('dialog.working'), title = page => page.locator('main h1');
+// The app has two kinds of pop-ups: its own, and the kit's for More, Help and the look. Feedback opens on top of either.
+const sheet = page => page.locator('dialog#sheet'), kit = page => page.locator('dialog#ksheet'), feed = page => page.locator('dialog#kfeed'), party = page => page.locator('dialog#party'), busy = page => page.locator('dialog.working'), title = page => page.locator('main h1');
 // The final message covers the screen for a moment. This closes it, the way waiting would.
 const settle = async page => { await page.waitForTimeout(60); await expect(busy(page).and(page.locator('[data-look=on][open]'))).toHaveCount(0, { timeout: 20_000 }); await page.evaluate(() => { if (!Working.on) Working.off(); }); };
 const go = async (page, tab) => { await page.locator('nav.tabs button', { hasText: tab }).click(); };
@@ -75,4 +75,4 @@ const card = (page, text) => page.locator('main .ledger > li', { hasText: text }
 // Answers from outside services, made up here. Nothing in a test reaches the real ones.
 const answer = async (page, address, reply) => { const got = []; await page.context().route(`${address}**`, route => { got.push({ url: route.request().url(), body: route.request().postData() }); const r = reply(got.length); return r === 'offline' ? route.abort() : route.fulfill({ json: r, headers: { 'Access-Control-Allow-Origin': '*' } }); }); return got; };
 
-module.exports = { test, expect, APP, ROOT, FOLDER, KEY, raw, saved, everything, sheet, kit, party, busy, title, settle, go, more, tap, card, row, problem, answer };
+module.exports = { test, expect, APP, ROOT, FOLDER, KEY, raw, saved, everything, sheet, kit, feed, party, busy, title, settle, go, more, tap, card, row, problem, answer };

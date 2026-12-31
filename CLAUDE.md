@@ -40,7 +40,7 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 2. Never add an outside address, sign-in, tracker or online storage without Jim's approval. An approved address goes in **both** `hosts` in `scripts/app-facts.js` and the policy in `index.html`.
 3. **Hiding a button protects nothing here. The script has to check who is asking, every time.** The app also never shows a child the parent's screens. A test checks that.
 4. Codes and Google's signed note are sent once to sign in, and never kept. Only the sign-in number is.
-5. A child's comment goes to the parent with their name, and to App Feedback without it. Never mix the two.
+5. A child's comment goes to the parent with their name, and to App Feedback without it. Never mix the two. The picture for feedback starts unticked, and covers everything that isn't in `FIXED` in `app.js`. Never add a name, a kind of work or an amount there, and add new screens to `tests/browser/standards.spec.js`. `APP.context` names only fixed screens.
 6. Show anything people type with `textContent`, or pass it through `esc()`. Every word from the script counts as typed by someone. Add every new screen that shows such words to `tests/browser/injection.spec.js`.
 7. The spreadsheet download puts a `'` before anything that could be a formula. Keep that.
 8. Scripts come from the app itself and Google's sign-in button. No inline code or `eval`. The policy allows inline styles only because Google's button needs them. Our own looks stay in the style files.
@@ -61,19 +61,19 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 - Help with the version at the top and a search box, a walkthrough for the parent and one for children, and setup for a new family.
 - "Update ready: X to Y" with Update now, What's new and Later. Nothing installs without a yes while the app is open.
 - Tasks for the parent at launch, when an update needs something done in Google.
-- Feedback: 1 to 5 stars, then Idea, Problem, Question or Comment. The parent answers children's requests in the app.
+- Feedback on every screen and pop-up, also when signing in: 1 to 5 stars on one row, then Idea, Problem, Question or Comment.
+- The phone's Back button closes what's open, asks before something typed is lost, goes to the first screen, and needs a second press to leave there.
+- The parent answers children's requests in the app.
 - **Vote on ideas**, under More.
 - **About this app** credits Jim Perry, then Claude, then outside sources. It never says where information is stored.
-- Six themes, always including Fantastic, light and dark, four text sizes, high contrast and read aloud. **The colors for the progress of work never change,** and each has its own mark. The read aloud icon is the letter A with sound waves, never a speaker.
+- Six themes, always including Fantastic, light and dark (called System, Light and Dark), four text sizes, high contrast and read aloud. **The colors for the progress of work never change,** and each has its own mark. The read aloud icon is the letter A with sound waves, never a speaker.
 - `Working` covers the screen while something is being saved or sent, then says how it ended.
 - **It is private: no share button, and not on the app list.** More of our apps links to the list.
 
 Chore Pay and Family Chore Assignments are two different apps. This one is for one family, with its records in a Google Sheet.
 
 ## The shared parts
-**`kit.js` and `kit.css` are the older kit,** with tasks for the parent, Appearance and the 30-day sign-in added here. The app hasn't moved to PWA-Template's shared kit yet. That move is separate work with its own approval. Until then `olderKit` in `scripts/app-facts.js` says so. Take it out in the pull request that moves the app. Don't copy parts of the new kit in one at a time.
-
-**Never edit `working.js`, `working.css`, `vote.js` or `vote.css` inside the app.** They are the same in every app. `npm run check:kit` fails when a copy was changed.
+**Never edit a kit file inside the app,** not even one line: `kit.js`, `kit.css`, `working.js`, `working.css`, `back.js`, `back.css`, `vote.js`, `vote.css` and `snapshot.js`. Put the difference in `APP` settings in `version.js`, or in the app's own files. If nothing fits, stop and tell Jim: the kit needs a new setting in PWA-Template first. `npm run check:kit` fails when a copy was changed.
 
 `steps.js` is also in Family Chore Assignments. Change it in both.
 
@@ -87,9 +87,8 @@ Fill in every part of `.github/PULL_REQUEST_TEMPLATE.md`: purpose, changes, file
 | `config.js` | The address of the family's script. **Never touch it** |
 | `google.js` | Google's sign-in button |
 | `steps.js` | Steps for work. Also in Family Chore Assignments |
-| `kit.js`, `kit.css` | The older kit: help, feedback, updates, tasks, Appearance, read aloud |
 | `styles.css` | Colors, text sizes and layout |
-| `working.js`, `working.css`, `vote.js`, `vote.css` | Shared with our other apps |
+| `kit.js`, `kit.css`, `working.js`, `working.css`, `back.js`, `back.css`, `snapshot.js`, `vote.js`, `vote.css` | The shared kit, the same in every app. **Never edit it here** |
 | `version.js`, `CHANGELOG.md` | Version, notes and tasks for the parent |
 | `privacy.html` | The privacy page |
 | `sw.js` | Offline use and updates. Change it only with great care |

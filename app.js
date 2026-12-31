@@ -113,9 +113,33 @@ async function refresh(quiet) {
   if (!quiet) Working.show('Checking for changes…');
   const greet = () => { if (!sheet.open && !party.open) { celebrateNew(); welcome(); } };
   try { S = await send('load'); loadedAt = Date.now(); if (!sheet.open && !party.open) draw(true); if (quiet) greet(); sendChecks(); if (!quiet) Working.done('Up to date.', greet); }
-  catch (e) { if (!quiet) Working.off(); if (!S && token) app.innerHTML = `<div class="signin">${pig('')}<h1>Can't open right now</h1><p class="error" role="alert">${esc(e.message)}</p><div class="row"><button class="btn main" data-do="retry">Try again</button></div></div>`; else if (quiet) toast(e.message); else Working.fail(e.message); }
+  catch (e) { if (!quiet) Working.off(); if (!S && token) { app.innerHTML = `<div class="signin">${Kit.talkBtn('rd corner')}${pig('')}<h1>Can't open right now</h1><p class="error" role="alert">${esc(e.message)}</p><div class="row"><button class="btn main" data-do="retry">Try again</button></div></div>`; markFixed(app); } else if (quiet) toast(e.message); else Working.fail(e.message); }
 }
 function signOut() { clearTimeout(checkTimer); checks = {}; keepChecks(); GoogleIn.forget(); self.ROLE = ''; token = null; S = null; F = {}; report = null; month = ''; store.set(KEY, null); if (sheet.open) sheet.close(); if (party.open) party.close(); drawSignIn(); }
+
+/* ---------- The picture for feedback ---------- */
+// The app's own words that never change. Only these show in the picture, and only these name a screen in feedback. Everything else is covered.
+// A new heading or button is covered until it's added here. Never add a name, a kind of work, an amount or anything a person typed.
+const FIXED = new Set(['Chore Pay', 'Home', 'Add work', 'Calendar', 'My work', 'More', 'Review', 'Pay', 'Reports', 'Set up', 'Review work', 'My payments', 'App requests',
+  'Assigned to you', 'Add again for today', 'Waiting for review', 'Paid so far', 'Saving for', 'Latest work', 'Total earned', 'Entries', 'Payments', 'Payments made', 'Planned', 'Earned', 'Already paid', 'Earned in these dates', 'Paid in these dates', 'Owed today', 'By child', 'By kind of work', 'Approved work', 'New app requests', 'Work to review', 'Waiting for their answer', 'Reviewed, not paid', 'Needs your answer', 'Work you logged', 'Open', 'Finished', 'Finish setting up', 'Time to review and pay',
+  'Children', 'Your sign-in', 'Work and rates', 'Reminder to review and pay', 'Rates', 'Set a new rate',
+  'I did it', 'Mark done', 'Edit', 'Remove', 'Approve', 'Ask a question', 'Deny', 'Review again', 'Answer', 'Change', 'Change answer', 'Update', 'Add a savings goal', 'Add a child', 'Add a kind of work', 'Add work for a child', 'Assign work', 'Month', 'List', 'Filter', 'Clear filters', 'Pay stub', 'See details', 'Undo payment', 'Print or save as PDF', 'Download spreadsheet (CSV)', 'Save reminder', 'Save changes', 'Send a request', 'Show me how', 'Later', 'Continue setup', 'Hide this', 'Back to this month', 'Close',
+  'Child', 'Kind of work', 'Progress', 'From', 'To', 'How it was paid', 'What did you do?', 'Date',
+  'Answer this request', 'Deny this entry', 'Send back', 'Mark this done', 'Update your goal', 'What did you do with it?', 'Change this entry', 'Answer the question', 'Remove assigned work', 'Remove this request?', 'Remove this goal?', 'Remove this entry?', 'Not done yet?', 'Undo this payment?', 'Sign out?', 'Your children', 'Pay reminder',
+  'Sign in', 'Name', 'Code', 'Help with signing in', 'Can\'t open right now', 'Try again', 'You got paid!', 'Your payment', 'Open my payment', 'Done',
+  'Help', 'For you to do', 'Colors and text size', 'Walkthrough', 'Put it on your phone', 'What’s new', 'Vote on ideas', 'More of our apps', 'About this app', 'Refresh', 'Sign out']);
+// Marks what may show, by comparing whole texts. A choice that can be ticked stays covered, because a tick can be private.
+function markFixed(root) { for (const el of root.querySelectorAll('button, .btn, h1, h2, h3, label:not(:has(input)), legend, summary, dt, header .app, nav.tabs span, .line > span')) if (FIXED.has(el.textContent.trim())) el.setAttribute('data-safe', ''); }
+
+/* ---------- The phone's Back button ---------- */
+const firstTab = () => (S.me.admin ? ADMIN_TABS : KID_TABS)[0][0], depth = () => S && tab !== firstTab() ? 2 : 1;
+// From any other screen it goes to the first one. Pop-ups are closed by back.js, which also asks before something typed is lost.
+function goBack() {
+  if (!S || tab === firstTab()) return false;
+  const form = app.querySelector('#entry, #remind'), home = () => go(firstTab());
+  if (form && Back.dirty(form)) Back.ask(home); else home();
+  return true;
+}
 
 /* ---------- Piggy bank drawing ---------- */
 function pig(text) {
@@ -136,12 +160,13 @@ function pig(text) {
 /* ---------- Sign in ---------- */
 function drawSignIn() {
   document.title = 'Sign in - Chore Pay';
-  if (!/^https?:/.test(URL_)) { app.innerHTML = `<div class="signin">${pig('')}<h1>Almost ready</h1><p>Put your Google web app address in <b>config.js</b>. The README shows where to find it.</p></div>`; return; }
-  app.innerHTML = `<main class="signin">${pig('')}<h1>Chore Pay</h1>
-  <div id="gbtn" class="gbtn"></div><p id="gerr" class="error" role="alert"></p><p class="or">or use your code</p>
+  if (!/^https?:/.test(URL_)) { app.innerHTML = `<div class="signin">${Kit.talkBtn('rd corner')}${pig('')}<h1>Almost ready</h1><p>Put your Google web app address in <b>config.js</b>. The README shows where to find it.</p></div>`; return; }
+  app.innerHTML = `<main class="signin">${Kit.talkBtn('rd corner')}${pig('')}<h1>Chore Pay</h1>
+  <div id="gbtn" class="gbtn" data-private></div><p id="gerr" class="error" role="alert"></p><p class="or">or use your code</p>
   <form id="signin"><div><label for="si-name">Name</label><input id="si-name" name="name" autocomplete="username" autocapitalize="words" required></div>
   <div><label for="si-code">Code</label><input id="si-code" name="code" type="password" autocomplete="current-password" required></div>
-  <p class="error" role="alert"></p><button class="btn main big" type="submit">Sign in</button></form><p class="center"><button class="link" data-do="help">Help with signing in</button>${Kit.installed() ? '' : '<br><button class="link" type="button" data-k="install">Put it on your phone</button>'}<br><button class="link" type="button" data-k="look">Appearance</button></p></main>`;
+  <p class="error" role="alert"></p><button class="btn main big" type="submit">Sign in</button></form><p class="center"><button class="link" data-do="help">Help with signing in</button>${Kit.installed() ? '' : '<br><button class="link" type="button" data-k="install">Put it on your phone</button>'}<br><button class="link" type="button" data-k="look">Colors and text size</button></p></main>`;
+  markFixed(app); Back.need(depth());
   GoogleIn.show($('#gbtn'), window.CHORE_PAY_GOOGLE, credential => signInWith('google', { credential }, $('#gerr')));
 }
 async function signInWith(action, what, at) {
@@ -159,7 +184,7 @@ const KID_TABS = [['home', 'Home'], ['add', 'Add work'], ['calendar', 'Calendar'
 // Screens opened from a button instead of the bar at the bottom.
 const EXTRA = { ideas: 'App requests', paid: 'Payments', setup: 'Set up' };
 const ICO = { home: 'M4 11l8-7l8 7v9h-5v-6H9v6H4z', add: 'M12 5v14M5 12h14', calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5', work: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', review: 'M4 5h16v11H4zM8 20h8M9 10l2 2l4-4', pay: 'M12 3v18M16.500 7.500c-1-1.300-2.500-1.800-4.500-1.800c-2.600 0-4.300 1.200-4.300 3c0 4.200 9 2.300 9 6.600c0 1.900-1.800 3.100-4.600 3.100c-2.200 0-4-.7-5-2.200', reports: 'M5 20V11M12 20V4M19 20v-6', more: 'M5 12h.1M12 12h.1M19 12h.1' };
-const ico = n => `<svg class="ico${n === 'more' ? ' fat' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
+const ico = n => `<svg class="ico${n === 'more' ? ' fat' : ''}" viewBox="0 0 24 24" aria-hidden="true" data-safe><path d="${ICO[n]}"/></svg>`;
 const TOOL = (act, name, pic) => `<button type="button" ${act} aria-label="${name}" title="${name}">${pic}</button>`;
 const soundTool = () => TOOL('data-do="quiet"', store.get(QUIET) ? 'Turn sound on' : 'Turn sound off', Kit.icon('note', store.get(QUIET)));
 const ADMIN_TABS = [['review', 'Review'], ['calendar', 'Calendar'], ['pay', 'Pay'], ['reports', 'Reports'], ['more', 'More']];
@@ -175,7 +200,7 @@ function draw(keep) {
   app.innerHTML = `<header class="top"><span class="who"><span class="app">Chore Pay</span>${esc(S.me.name)}</span><span class="tools">${S.me.admin ? '' : soundTool()}${TOOL('data-k="feedback"', 'Feedback', Kit.icon('talk'))}${TOOL('data-do="help"', 'Help', Kit.icon('help'))}</span></header>
   <main>${Kit.taskCard()}${SCREENS[tab]()}</main>
   <nav class="tabs" aria-label="Main">${tabs.map(([id, name]) => `<button data-do="tab" data-tab="${id}" ${id === 'more' ? 'aria-haspopup="dialog"' : ''} ${tab === id || (id === 'more' && EXTRA[tab]) ? 'aria-current="page"' : ''}>${ico(id)}<span>${name}</span>${!S.me.admin && id !== 'work' || !badge[id] ? '' : ` <span class="count">${badge[id]}<span class="sr"> need a look</span></span>`}</button>`).join('')}</nav>`;
-  showResults(); nameButtons(app); navRoom();
+  showResults(); nameButtons(app); navRoom(); Back.need(depth());
   document.title = (EXTRA[tab] || tabs.find(t => t[0] === tab)[1]) + ' - Chore Pay';
   if (keep) scrollTo(0, y);
   if (held) focusOn(held);
@@ -185,6 +210,7 @@ function navRoom() { document.documentElement.style.setProperty('--nav', ($('nav
 addEventListener('resize', navRoom);
 // "Edit" on its own says little to a screen reader, so add which record it belongs to.
 function nameButtons(root) {
+  markFixed(root);
   root.querySelectorAll('[data-name]').forEach(li => li.querySelectorAll('button').forEach(b => b.setAttribute('aria-label', b.textContent.trim() + ', ' + li.dataset.name)));
 }
 const title = t => `<div class="titled"><h1 tabindex="-1">${t}</h1>${Kit.readBtn()}</div>`;
@@ -374,7 +400,7 @@ function monthGrid(list, pays) {
   };
   const rows = []; for (let n = 1 - start; n <= days; n += 7) rows.push(`<tr>${[0, 1, 2, 3, 4, 5, 6].map(i => cell(n + i)).join('')}</tr>`);
   return `<table class="cal"><caption class="sr">${day(month + '-01', { month: 'long', year: 'numeric' })}. Choose a day to see its details.</caption><thead><tr>${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(d => `<th scope="col"><abbr title="${d}">${d.slice(0, 3)}</abbr></th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>
-  <ul class="legend" aria-label="What the colors mean">${Object.keys(MARK).filter(k => k !== 'Denied' || F.progress === 'Denied').map(k => `<li><span class="chip ${k}"><i aria-hidden="true">${MARK[k]}</i>${PROGRESS[k]}</span></li>`).join('')}<li><span class="payday" aria-hidden="true">$</span> Payment day</li></ul>`;
+  <ul class="legend" data-safe aria-label="What the colors mean">${Object.keys(MARK).filter(k => k !== 'Denied' || F.progress === 'Denied').map(k => `<li><span class="chip ${k}"><i aria-hidden="true">${MARK[k]}</i>${PROGRESS[k]}</span></li>`).join('')}<li><span class="payday" aria-hidden="true">$</span> Payment day</li></ul>`;
 }
 const BUTTONS = {
   Assigned: e => `<button class="btn main" data-do="done" data-id="${esc(e.id)}">Mark done</button><button class="btn" data-do="edit" data-id="${esc(e.id)}">Edit</button><button class="btn danger" data-do="unassign" data-id="${esc(e.id)}">Remove</button>`,
@@ -412,8 +438,8 @@ const HELP = {
   setup: ['Set up', ['<b>Children</b>: changing a name also updates it on all of that child\'s rows in the Google Sheet. They sign in with the new name.', 'Add a child\'s <b>Google address</b> to let them sign in with Google. Only people you list can get in.', 'Codes keep working until you untick <b>Can sign in with a code</b>. That signs the child out, and they use Google from then on.', 'Setting a new code, or changing the Google address, signs that child out on every phone.', '<b>Your sign-in</b> has your own Google address. Your passcode stays on until Google has worked once.', '<b>Rates</b> have a start date. Work you already approved keeps its old rate.', '<b>Steps</b>: tap <b>Edit</b> beside a kind of work, then <b>Steps</b>. Type your own, or tap <b>Suggest steps</b> and change what you like. Arrows move a step. The suggestions are built into the app, so nothing is looked up online.', 'New steps apply to work that hasn\'t been started. Work already sent in keeps its own.', '<b>Hours each time</b> is what children get for hourly work. Only you can change it.', 'The <b>reminder</b> shows on Review and Pay. Turn on email to get it when the app is closed.']],
   get ideas() { return ['App requests', S.me.admin ? ['New requests from the children show at the top of Review and count in its red number.', 'Tap <b>Answer</b> to mark one Planned, Done or Not now, with a note. The child sees your answer the next time they open the app.', 'The speech bubble at the top is for your own ideas and star rating.'] : ['Tap the speech bubble at the top to share an idea or report something that isn\'t working. You can give the app 1 to 5 stars too.', 'Only you and your parent can see your requests here. A copy without your name helps improve the app.', 'When your parent answers, a yellow box shows on Home.', '<b>More</b>, then <b>App requests</b>, has all of them. You can remove one until it has an answer.']]; },
   vote: Vote.topic('Open <b>More</b>, then <b>Vote on ideas</b>.'),
-  privacy: ['Privacy', ['Names, work and payments are kept in your family\'s own private records. Only your parent and you can see yours.', 'If you sign in with Google, the app uses only your email address, to check that you\'re on the list. It can\'t see your mail, files or contacts.', 'This phone keeps your sign-in, your theme and your star rating.', 'Feedback sends your stars, your comment and the app\'s version. It never sends your name or email. Leave out names and pay amounts.', 'Read aloud uses only a voice stored on this device, so the words aren\'t sent anywhere.', Vote.privacy, 'There are no ads or tracking, and the app never connects to a bank.']],
-  app: ['Using the app', ['The search box finds work or payments by child, kind of work, date or note.', 'Tap <b>Filter</b> to narrow a list or the calendar. The line below it says how many match. Filters clear when you leave the screen.', 'When there is a new version, a message at the top shows your version, the new one and the main change. Tap <b>Update now</b>, or <b>Later</b> to wait.', '<b>More</b>, then <b>What\'s new</b>, lists every past update.', 'If something looks out of date, tap <b>More</b>, then <b>Refresh</b>.', '<b>More</b>, then <b>Appearance</b>, has six color themes, including Fantastic, light and dark, four text sizes and high contrast. The colors for approved, waiting and paid never change.', 'The letter A with sound waves reads the screen aloud with your phone\'s own voice. It only reads when you tap it.', 'The app needs an internet connection to load or save work.']]
+  privacy: ['Privacy', ['Names, work and payments are kept in your family\'s own private records. Only your parent and you can see yours.', 'If you sign in with Google, the app uses only your email address, to check that you\'re on the list. It can\'t see your mail, files or contacts.', 'This phone keeps your sign-in, your theme and your star rating.', 'Feedback sends your stars, your comment, the app\'s version and a random number for your phone. It never sends your name or email. Leave out names and pay amounts.', 'It can also say which screen and look you were using. You see those words first, and can untick them.', 'A picture of the screen goes only if you tick its box. Names, work, pay and dates in it are covered, and you can see all of it first.', 'Read aloud uses only a voice stored on this device, so the words aren\'t sent anywhere.', Vote.privacy, 'There are no ads or tracking, and the app never connects to a bank.']],
+  app: ['Using the app', ['The search box finds work or payments by child, kind of work, date or note.', 'Tap <b>Filter</b> to narrow a list or the calendar. The line below it says how many match. Filters clear when you leave the screen.', 'When there is a new version, a message at the top shows your version, the new one and the main change. Tap <b>Update now</b>, or <b>Later</b> to wait.', '<b>More</b>, then <b>What\'s new</b>, lists every past update.', 'If something looks out of date, tap <b>More</b>, then <b>Refresh</b>.', 'Your phone\'s Back button closes what\'s open, and asks first if you typed something. From another screen it goes to the first one. There, press it twice to leave.', '<b>More</b>, then <b>Colors and text size</b>, has six color themes, including Fantastic, four text sizes and high contrast. For light or dark, choose System to match your phone, Light or Dark. The colors for approved, waiting and paid never change.', 'The letter A with sound waves reads the screen aloud with your phone\'s own voice. It only reads when you tap it.', 'The app needs an internet connection to load or save work.']]
 };
 const payFor = (w, date = S.today) => { const r = rateFor(w.id, S.me.id, date); return r.unit === 'hour' ? Math.round(r.rate * w.hours) : r.rate; };
 const nameOf = e => (S.me.admin ? kid(e.personId) + ', ' : '') + e.work + ', ' + day(e.date);
@@ -474,9 +500,9 @@ function price(form) {
   out.textContent = `Pays ${money(pay)} (${r.unit === 'hour' ? hoursText(h) + ' at ' : ''}${rateText(r)})`;
 }
 function open(titleText, html, onSubmit) {
-  sheet.innerHTML = `<h2 id="sheet-title" tabindex="-1">${esc(titleText)}</h2>${html}<button class="btn" type="button" data-do="close">Close</button>`;
+  sheet.innerHTML = `<div class="headbar"><h2 id="own-title" tabindex="-1">${esc(titleText)}</h2>${Kit.talkBtn()}</div>${html}<button class="btn" type="button" data-do="close">Close</button>`;
   submit = onSubmit || null; nameButtons(sheet);
-  if (sheet.open) $('#sheet-title').focus(); else sheet.showModal();
+  if (sheet.open) $('#own-title').focus(); else sheet.showModal();
   sheet.scrollTop = 0;
   const f = sheet.querySelector('#entry'); if (f) price(f);
 }
@@ -674,14 +700,14 @@ function celebrateNew() {
 }
 function celebrate(list, isNew) {
   const total = sum(list, 'amount');
-  party.innerHTML = `<h2 id="party-title" tabindex="-1">${isNew ? 'You got paid!' : 'Your payment'}</h2><div class="stage">${pig('')}</div><p id="party-text" role="status">Tap to drop it in your piggy bank.</p>
+  party.innerHTML = `${Kit.talkBtn('rd corner')}<h2 id="party-title" tabindex="-1">${isNew ? 'You got paid!' : 'Your payment'}</h2><div class="stage">${pig('')}</div><p id="party-text" role="status">Tap to drop it in your piggy bank.</p>
   <button class="btn main big" data-do="drop">Open my payment</button><button class="btn" data-do="quiet" aria-pressed="${!store.get(QUIET)}">${soundText()}</button>`;
   party.dataset.total = total; party._list = list; party._new = isNew;
-  if (!party.open) party.showModal();
+  markFixed(party); if (!party.open) party.showModal();
 }
 function dropCoins() {
   const stage = party.querySelector('.stage'), n = Math.max(6, Math.min(16, Math.round(party.dataset.total / 500)));
-  const old = [...party.querySelectorAll('button')]; old.forEach(b => { b.disabled = true; b.classList.add('gone'); }); $('#party-text').textContent = 'Cha-ching!';
+  const old = [...party.querySelectorAll('.btn')]; old.forEach(b => { b.disabled = true; b.classList.add('gone'); }); $('#party-text').textContent = 'Cha-ching!';
   for (let i = 0; i < n; i++) { const c = document.createElement('span'); c.className = 'coin'; c.textContent = '$'; c.setAttribute('aria-hidden', 'true'); c.style.animationDelay = i * .17 + 's'; stage.append(c); }
   stage.classList.add('shake'); chaChing(n); navigator.vibrate?.([40, 60, 40]);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -715,10 +741,10 @@ const TOUR = {
 const tourKey = () => 'chorepay.tour.' + S.me.id;
 let touring = false, setupAt = 0;
 function wizard(head, note, at, of, html, buttons) {
-  sheet.innerHTML = `<h2 id="sheet-title" tabindex="-1">${head}</h2><div class="steps"><p class="soft small"><b>${note}</b></p><progress max="${of}" value="${at}" aria-hidden="true"></progress></div>${html}<div class="row wizard-row">${buttons}</div>`;
+  sheet.innerHTML = `<div class="headbar"><h2 id="own-title" tabindex="-1">${head}</h2>${Kit.talkBtn()}</div><div class="steps"><p class="soft small"><b>${note}</b></p><progress max="${of}" value="${at}" aria-hidden="true"></progress></div>${html}<div class="row wizard-row">${buttons}</div>`;
   submit = null; nameButtons(sheet);
   if (!sheet.open) sheet.showModal();
-  sheet.scrollTop = 0; $('#sheet-title').focus();
+  sheet.scrollTop = 0; $('#own-title').focus();
 }
 const wbtn = (name, text, id = '', main) => `<button class="btn ${main ? 'main' : ''}" type="button" data-do="${name}" data-id="${id}">${text}</button>`;
 function tourCard(i) {
@@ -804,7 +830,7 @@ const DO = {
 };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-do]'); if (b && app.contains(b)) lastTap = tapOf(b); if (b && !b.disabled) DO[b.dataset.do]?.(b); });
 document.addEventListener('input', ev => {
-  const form = ev.target.form; if (!form || form.closest('#ksheet')) return;
+  const form = ev.target.form; if (!form || form.closest('#ksheet, #kfeed')) return;
   if (form.dataset.checks && ev.target.name === 'tick') checkOff(form.dataset.checks, Steps.ticked(form));
   if (form.id === 'entry') price(form);
   if (form.id === 'assign') assignPreview(form);
@@ -815,7 +841,7 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('toggle', ev => { if (ev.target.classList?.contains('filters') && ev.target.isConnected) filterOpen = ev.target.open; }, true);
 document.addEventListener('submit', async ev => {
-  if (ev.target.closest('#ksheet')) return; ev.preventDefault(); const form = ev.target, f = Object.fromEntries(new FormData(form)), at = errorOf(form);
+  if (ev.target.closest('#ksheet, #kfeed')) return; ev.preventDefault(); const form = ev.target, f = Object.fromEntries(new FormData(form)), at = errorOf(form);
   if (form.id === 'report' || form.id === 'filters' || busy) return;
   if (form.dataset.setup) { setupSave(form); return; }
   if (form.id === 'signin') {
@@ -838,25 +864,30 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S 
 function moreSheet() {
   const line = (pic, text, act, now) => Kit.row(pic, text, act, now), n = S.feedback.filter(f => S.me.admin ? f.status === 'New' : !f.seen).length, todo = Kit.openTasks().length;
   Kit.open('More', `<div class="menu">${S.me.admin ? line('gear', 'Set up', 'gosetup', 'Children, rates, reminder') : line('star', 'Payments', 'gopaid', money(sum(S.payments, 'amount')) + ' so far')}
-  ${line('talk', 'App requests', 'goideas', n ? n + ' new' : '')}${S.me.admin ? line('news', 'For you to do', 'tasks', todo ? todo + ' waiting' : 'Nothing') : ''}${line('look', 'Appearance', 'look', Kit.lookName())}${line('walk', 'Walkthrough', 'gotour')}${Kit.installed() ? '' : line('phone', 'Put it on your phone', 'install')}${line('news', 'What’s new', 'news', VERSION)}${Vote.mark(line('talk', 'Vote on ideas', 'vote'))}${line('apps', 'More of our apps', 'apps')}${line('info', 'About this app', 'credits')}${line('refresh', 'Refresh', 'gorefresh')}${line('out', 'Sign out', 'goout')}</div>`);
+  ${line('talk', 'App requests', 'goideas', n ? n + ' new' : '')}${S.me.admin ? line('news', 'For you to do', 'tasks', todo ? todo + ' waiting' : 'Nothing') : ''}${line('look', 'Colors and text size', 'look', Kit.lookName())}${line('walk', 'Walkthrough', 'gotour')}${Kit.installed() ? '' : line('phone', 'Put it on your phone', 'install')}${line('news', 'What’s new', 'news', VERSION)}${Vote.mark(line('talk', 'Vote on ideas', 'vote'))}${line('apps', 'More of our apps', 'apps')}${line('info', 'About this app', 'credits')}${line('refresh', 'Refresh', 'gorefresh')}${line('out', 'Sign out', 'goout')}</div>`); markFixed($('#ksheet'));
 }
 const then = f => () => { Kit.close(); f(); };
 Object.assign(Kit.ACTIONS, { gosetup: then(() => go('setup')), gopaid: then(() => go('paid')), goideas: then(showIdeas), gotour: then(() => tourCard(0)), gowizard: then(() => setupStep(0)), gorefresh: then(() => refresh()), goout: then(() => DO.signout()) });
 function helpSheet() {
   const pages = !S ? ['signin'] : S.me.admin ? ['review', 'calendar', 'pay', 'reports', 'setup', 'ideas'] : ['home', 'add', 'calendar', 'work', 'paid', 'ideas'], here = pages.includes(tab) && S ? tab : pages[0];
   const list = [here, ...pages.filter(p => p !== here), ...(S ? ['vote'] : []), 'app', 'privacy'].map((p, i) => [HELP[p][0] + (i || !S ? '' : ' (this screen)'), HELP[p][1]]);
-  Kit.help(list, S ? `<div class="duo"><button class="btn main" type="button" data-k="gotour">Walkthrough</button>${S.me.admin ? '<button class="btn" type="button" data-k="gowizard">Run setup</button>' : ''}</div>` : '');
+  Kit.help(list, S ? `<div class="duo"><button class="btn main" type="button" data-k="gotour">Walkthrough</button>${S.me.admin ? '<button class="btn" type="button" data-k="gowizard">Run setup</button>' : ''}</div>` : ''); Kit.allSafe();
 }
 APP.careful = () => S && !S.me.admin ? 'Your parent sees your comment too, with your name, and can answer it. Leave out pay amounts.' : 'Leave out names and pay amounts.';
 // A child's comment also goes to the parent, who can answer it in the app.
 APP.also = async ({ id, kind, comment }) => { if (!S || S.me.admin) return; S = await send('sendFeedback', { id: 'B-' + id, kind: kind === 'Problem' ? 'Problem' : 'Idea', text: (kind === 'Question' || kind === 'Comment' ? kind + ': ' : '') + comment }); loadedAt = Date.now(); draw(true); };
 APP.max = 480;
+// Which screen and look, shown on the form first. Never a name, a kind of work or an amount: a pop-up named after one is only "Details".
+APP.context = () => {
+  const l = document.documentElement.dataset, name = id => { const t = $(id)?.textContent.trim(); return FIXED.has(t) ? t : 'Details'; }, over = $('#ksheet').open ? ', ' + name('#sheet-title') : sheet.open ? ', ' + (FIXED.has($('#own-title')?.textContent) || !sheet.querySelector('.wizard-row') ? name('#own-title') : 'Walkthrough') : party.open ? ', Payment surprise' : '';
+  const screen = S ? `${S.me.admin ? 'Parent' : 'Child'}: ${EXTRA[tab] || (S.me.admin ? ADMIN_TABS : KID_TABS).find(t => t[0] === tab)[1]}` : token ? 'Opening' : 'Signing in';
+  return `Screen: ${screen}${over}. Theme: ${Kit.lookName()}, ${Kit.MODES[l.mode]}. Text: ${Kit.TEXTS[l.text]}.${l.contrast === 'high' ? ' High contrast.' : ''}`;
+};
 APP.redraw = () => { if (S) draw(true); }; APP.resized = navRoom;
-APP.fixed = 'Pay stubs and reports always print in plain black and white.';
 // Things only the admin can do in Google. This one goes away by itself once it's done.
 APP.checks = () => S && (S.version || 0) < SCRIPT ? [{ id: 'script', title: 'Finish the update in Google', url: 'https://script.google.com/home', open: 'Open Apps Script', steps: ['Open the ChorePaySetup project.', 'Paste in the new code and save.', 'Choose Deploy, Manage deployments, Edit, then New version.', 'Come back here and tap Refresh, under More.'] }] : [];
 
 /* ---------- Start ---------- */
-Kit.startUpdates(store.get(LAST)); store.set(LAST, null); store.set('chorepay.told', null);
+Back.start({ back: goBack, depth }); Kit.startUpdates(store.get(LAST)); store.set(LAST, null); store.set('chorepay.told', null);
 if (token && /^https?:/.test(URL_)) refresh(true); else drawSignIn();
 })();

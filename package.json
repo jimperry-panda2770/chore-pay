@@ -1,6 +1,6 @@
 {
   "name": "chore-pay",
-  "version": "7.5.1",
+  "version": "7.6.0",
   "private": true,
   "description": "Checks and tests for Chore Pay. The app itself needs none of this.",
   "engines": {

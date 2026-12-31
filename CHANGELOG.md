@@ -7,6 +7,22 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 7.5.0 were copied from `version.js` when this file was started. Older ones than 4.0.0 weren't written down.
 
+## [7.6.0] - 2026-12-31
+
+### Added
+- The phone's Back button, with `back.js`. It closes what's open, asks before something typed is lost, goes to the first screen, and needs a second press to leave from there.
+- Feedback on every screen and pop-up, also when signing in. It opens on top of what's there, and can send another.
+- An optional picture of the screen in feedback, with `snapshot.js`. It is covered except for the fixed words in `FIXED`.
+- The screen and look in feedback, which can be unticked.
+
+### Changed
+- Moved to the shared kit 2.2.2. `olderKit` is gone from `scripts/app-facts.js`.
+- Light or dark says System in place of Match my phone. Appearance is called Colors and text size, as in the kit.
+- Help and `privacy.html` say what feedback sends, including the random number for the phone that it already sent.
+
+### Saved data
+- No change to what is stored or to what the family's script is asked. The script stays at version 9.
+
 ## [7.5.1] - 2026-12-31
 
 ### Fixed

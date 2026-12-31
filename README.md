@@ -33,7 +33,8 @@ It needs a name and code to sign in. Names, codes and pay records are kept in th
 | `steps.js` | Steps for work: the starter lists, the editor and the checklist. The same file is in Family Chore Assignments |
 | `google.js` | Google's sign-in button |
 | `privacy.html` | The privacy page that Google sign-in links to |
-| `kit.js`, `kit.css` | Parts shared with our other apps: feedback, updates, Help, themes, read aloud |
+| `kit.js`, `kit.css` | The shared kit, the same in every app: feedback, updates, Help, themes, read aloud. Never edited here |
+| `working.js`, `back.js`, `snapshot.js` and their styles | Also the shared kit: messages while something is being saved, the phone's Back button, and the covered picture for feedback |
 | `vote.js`, `vote.css` | Vote on ideas. The list comes from the App Feedback script. The same in every app that has it |
 | `sw.js` | Fast opening and updates |
 | `config.js` | The address of the Google Apps Script web app |
