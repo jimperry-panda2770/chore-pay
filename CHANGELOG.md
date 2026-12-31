@@ -12,7 +12,8 @@ Versions up to 7.5.0 were copied from `version.js` when this file was started. O
 ### Fixed
 - The shared pop-ups have their own title `id`, so screen readers say the right name.
 - Words fit their buttons on a 320 pixel phone and with the largest words, also with wide letters.
-- A very long word in the name of work or a step wraps, and no longer makes the page wider.
+- Before the first payment, Pay and Payments no longer stop partway with an error. The page kept the wrong title, and its buttons lost their names for screen readers.
+- A very long word in a name, work, a step, a goal or a note wraps, and no longer makes the page wider.
 - Headings that open are at least 44 pixels tall.
 
 ### Security

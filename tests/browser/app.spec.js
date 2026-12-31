@@ -79,3 +79,8 @@ test('read aloud never uses a voice that sends the words away', async ({ page, s
   await page.evaluate(() => { window.voices.push({ name: 'On the phone', lang: 'en-US', localService: true }); }); expect(await read()).toEqual([['Hi, Fern', 'On the phone']]);
 });
 test('without a voice on the device, there is no read aloud button', async ({ page, site }) => { await site.open(page, 'P1'); await expect(page.locator('main [data-k=read]')).toBeHidden(); await more(page, 'Appearance'); await expect(kit(page).locator('[data-k=read]')).toBeHidden(); });
+test('before the first payment, and after undoing the only one, Pay and Payments work in full', async ({ page, site }) => {
+  const d = family(); d.payments = []; d.entries = d.entries.filter(e => e.status !== 'Paid'); const script = await site.open(page, 'P0', d); await go(page, 'Pay'); await expect(page).toHaveTitle('Pay - Chore Pay'); await tap(page, 'Pay $15.00'); await choose(sheet(page), 'Cash'); await tap(page, 'Record $15.00 paid'); expect(script.D.payments).toHaveLength(1);
+  await page.locator('main button', { hasText: 'Undo payment' }).click(); await tap(page, 'Undo payment'); expect(script.D.payments).toHaveLength(0); await expect(sheet(page)).toBeHidden(); await expect(page.locator('main')).toContainText('Pay $15.00'); await go(page, 'Calendar'); await expect(page).toHaveTitle('Calendar - Chore Pay');
+});
+test('a child with no payments yet can open Payments', async ({ page, site }) => { const d = family(); d.payments = []; await site.open(page, 'P1', d); await more(page, 'Payments'); await expect(page).toHaveTitle('Payments - Chore Pay'); });

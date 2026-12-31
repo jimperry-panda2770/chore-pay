@@ -309,7 +309,8 @@ function showResults() {
   const box = $('#results'); if (!box) return;
   const { html, shown, all, total, what } = RESULTS[tab]();
   box.innerHTML = html; nameButtons(box);
-  $('#found').textContent = `${filtering() ? `${shown} of ${all}` : all} ${all === 1 ? what.replace('entries', 'entry').replace('payments', 'payment') : what}, ${money(total)}`;
+  // Before the first payment there is nothing to search, so there is no line that counts what was found.
+  if ($('#found')) $('#found').textContent = `${filtering() ? `${shown} of ${all}` : all} ${all === 1 ? what.replace('entries', 'entry').replace('payments', 'payment') : what}, ${money(total)}`;
   const clear = app.querySelector('[data-do=clear]'); if (clear) clear.hidden = !filtering();
 }
 const payable = list => sum(list.filter(e => e.status !== 'Denied'));

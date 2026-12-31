@@ -23,6 +23,7 @@ self.APP = {
     { version: '7.5.1', date: 'December 31, 2026', main: 'Large words fit better, and read aloud stays on your phone.', items: [
       'Read aloud now uses only a voice that is stored on your phone, so names and pay are never sent away to be read. If your phone has no such voice, the button doesn’t show.',
       'With large words or on a small phone, buttons, themes and the row at the bottom fit. Very long words no longer make the page wider than the screen.',
+      'Pay and Payments work in full before the first payment is recorded.',
       'Screen readers say the right name for More, Help, Feedback and Appearance.'
     ] },
     { version: '7.5.0', date: 'December 30, 2026', main: 'Vote on what comes next.', items: [
