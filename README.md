@@ -8,7 +8,7 @@ It needs a name and code to sign in. Names, codes and pay records are kept in th
 
 ## What it does
 
-- **Children:** add work, check off steps, mark assigned work done, see their calendar and payments, set savings goals, and send app requests.
+- **Children:** add work, check off steps, see one chore at a time, hear a chore read aloud, mark assigned work done, see their calendar and payments, set savings goals, and send app requests.
 - **Parent:** review work, assign it ahead of time, set rates and steps, record payments, run reports, and answer app requests.
 - **Everyone:** search, searchable help, a walkthrough, star ratings, update messages, six themes, four text sizes, read aloud and screen reader support.
 
