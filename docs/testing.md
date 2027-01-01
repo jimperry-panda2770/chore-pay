@@ -8,6 +8,7 @@
 | `npm run lint` | Common code mistakes and unsafe habits (ESLint) | Seconds |
 | `npm run check:pwa` | Manifest, icons, offline list, links, version, security policy | Seconds |
 | `npm run check:kit` | The shared kit wasn't changed inside this app | Seconds |
+| `npm run check:standards` | Which of our standards this app doesn't have yet. It only warns. See [Standards](https://github.com/jimperry-panda2770/PWA-Template/blob/main/docs/standards.md) | Seconds |
 | `npm run check:production` | Secrets, leftovers and size | Seconds |
 | `npm run test:unit` | That the checks themselves work | Seconds |
 | `npm run checks` | All of the above | About ten seconds |
@@ -25,6 +26,7 @@ There is no build, so "production build" means: serve the real files in a folder
 | `app.spec.js` | Logging, steps, questions, approving, paying, split payments, assigning, rates, goals, reports, setting up, the walkthrough, tasks |
 | `signin.spec.js` | Codes, Google, signing out, 30 days, and what a child is never shown |
 | `feedback.spec.js` | Feedback, with a pretend answer, and exactly what is sent to whom |
+| `walk.spec.js` | Show me around: the buttons stay put, one line at the top, and who has seen it |
 | `standards.spec.js` | The Back button, System, Light and Dark, feedback on every screen, and that its picture never shows a private detail |
 | `vote.spec.js` | Voting on ideas, with a pretend list |
 | `injection.spec.js` | Harmful code in everything a family can type, and in messages. Also that the security policy blocks code that gets through |

@@ -18,6 +18,9 @@
 
 **Not tested, and why:**
 
+## Standards
+<!-- From npm run check:standards: what this adds, and what is still missing. -->
+
 ## Saved information
 <!-- Does it change what is saved or sent, or its shape? If so: does the family's script have to change first, does this still work with the one they have now, and which test shows it? -->
 

@@ -116,7 +116,7 @@ async function refresh(quiet) {
   try { S = await send('load'); loadedAt = Date.now(); if (!sheet.open && !party.open) draw(true); if (quiet) greet(); sendChecks(); if (!quiet) Working.done('Up to date.', greet); }
   catch (e) { if (!quiet) Working.off(); if (!S && token) { app.innerHTML = `<div class="signin">${Kit.talkBtn('rd corner')}${pig('')}<h1>Can't open right now</h1><p class="error" role="alert">${esc(e.message)}</p><div class="row"><button class="btn main" data-do="retry">Try again</button></div></div>`; markFixed(app); } else if (quiet) toast(e.message); else Working.fail(e.message); }
 }
-function signOut() { clearTimeout(checkTimer); checks = {}; keepChecks(); GoogleIn.forget(); self.ROLE = ''; token = null; S = null; F = {}; report = null; month = ''; store.set(KEY, null); if (sheet.open) sheet.close(); if (party.open) party.close(); drawSignIn(); }
+function signOut() { clearTimeout(checkTimer); checks = {}; keepChecks(); GoogleIn.forget(); self.ROLE = ''; token = null; S = null; F = {}; report = null; month = ''; store.set(KEY, null); if (sheet.open) sheet.close(); if (party.open) party.close(); Kit.close(); drawSignIn(); }
 
 /* ---------- The picture for feedback ---------- */
 // The app's own words that never change. Only these show in the picture, and only these name a screen in feedback. Everything else is covered.
@@ -128,7 +128,7 @@ const FIXED = new Set(['Chore Pay', 'Home', 'Add work', 'Calendar', 'My work', '
   'Child', 'Kind of work', 'Progress', 'From', 'To', 'How it was paid', 'What did you do?', 'Date',
   'Answer this request', 'Deny this entry', 'Send back', 'Mark this done', 'Update your goal', 'What did you do with it?', 'Change this entry', 'Answer the question', 'Remove assigned work', 'Remove this request?', 'Remove this goal?', 'Remove this entry?', 'Not done yet?', 'Undo this payment?', 'Sign out?', 'Your children', 'Pay reminder',
   'Sign in', 'Name', 'Code', 'Help with signing in', 'Can\'t open right now', 'Try again', 'You got paid!', 'Your payment', 'Open my payment', 'Done',
-  'Help', 'For you to do', 'Colors and text size', 'Walkthrough', 'Put it on your phone', 'What’s new', 'Vote on ideas', 'More of our apps', 'About this app', 'Refresh', 'Sign out']);
+  'Help', 'For you to do', 'Colors and text size', 'Walkthrough', 'Show me around', 'Put it on your phone', 'What’s new', 'Vote on ideas', 'More of our apps', 'About this app', 'Refresh', 'Sign out']);
 // Marks what may show, by comparing whole texts. A choice that can be ticked stays covered, because a tick can be private.
 function markFixed(root) { for (const el of root.querySelectorAll('button, .btn, h1, h2, h3, label:not(:has(input)), legend, summary, dt, header .app, nav.tabs span, .line > span')) if (FIXED.has(el.textContent.trim())) el.setAttribute('data-safe', ''); }
 
@@ -745,20 +745,20 @@ function dropCoins() {
 const TOUR = {
   child: [
     ['See what you\'ve earned', '<p>Chore Pay keeps track of your work so you always know how much you\'ve made.</p><ul class="tips"><li>Your pay is worked out for you.</li><li>You can see what\'s approved and what\'s been paid.</li><li>You can save up for something you want.</li></ul>'],
-    ['1. Add your work', '<p>Tap <b>Add work</b>, pick what you did and the date. If your parent planned work for you, tap <b>I did it</b> on Home when it\'s done. <b>Show one at a time</b> gives you one big chore.</p><p>Some work has <b>Steps</b>. Check off each one as you go.</p>'],
-    ['2. Your parent checks it', '<p>Each entry has a color and a word that tell you where it is. If you see <b>Needs your answer</b>, open <b>My work</b> and tap <b>Answer</b>.</p>'],
-    ['3. Get paid', '<p>Approved money waits in your piggy bank. When you\'re paid, open your payment and watch the coins drop in. <b>Payments</b> keeps the list.</p><p>Have an idea for the app? Tap the speech bubble at the top.</p>']
+    ['Add your work', '<p>Tap <b>Add work</b>, pick what you did and the date. If your parent planned work for you, tap <b>I did it</b> on Home when it\'s done. <b>Show one at a time</b> gives you one big chore.</p><p>Some work has <b>Steps</b>. Check off each one as you go.</p>'],
+    ['Your parent checks it', '<p>Each entry has a color and a word that tell you where it is. If you see <b>Needs your answer</b>, open <b>My work</b> and tap <b>Answer</b>.</p>'],
+    ['Get paid', '<p>Approved money waits in your piggy bank. When you\'re paid, open your payment and watch the coins drop in. <b>Payments</b> keeps the list.</p><p>Have an idea for the app? Tap the speech bubble at the top.</p>']
   ],
   admin: [
     ['No more adding up chore pay', '<p>Your children log their work, and you approve it and pay in one step.</p><ul class="tips"><li>Pay is worked out from the rates you set.</li><li>Everyone sees the same record, so there\'s nothing to argue about.</li><li>Children only see their own work and pay.</li></ul>'],
-    ['1. Review', '<p>New work waits on <b>Review</b>. Approve it, ask a question, or deny it with a reason. You can see which steps were done. Ideas your children send about the app show up here too.</p>'],
-    ['2. Plan ahead', '<p>On <b>Calendar</b>, tap <b>Assign work</b> to give someone a job for today or later. It can repeat.</p><p>Under <b>Set up</b>, each kind of work can have steps for them to check off.</p>'],
-    ['3. Pay', '<p><b>Pay</b> shows what you owe each child. Hand over the money, then record it here. You can split it between cash and a check. They get a piggy bank surprise next time they open the app.</p>'],
-    ['4. Look back', '<p><b>Reports</b> shows any dates, child or kind of work. Print it, save it as a PDF, or download a spreadsheet.</p>']
+    ['Review', '<p>New work waits on <b>Review</b>. Approve it, ask a question, or deny it with a reason. You can see which steps were done. Ideas your children send about the app show up here too.</p>'],
+    ['Plan ahead', '<p>On <b>Calendar</b>, tap <b>Assign work</b> to give someone a job for today or later. It can repeat.</p><p>Under <b>Set up</b>, each kind of work can have steps for them to check off.</p>'],
+    ['Pay', '<p><b>Pay</b> shows what you owe each child. Hand over the money, then record it here. You can split it between cash and a check. They get a piggy bank surprise next time they open the app.</p>'],
+    ['Look back', '<p><b>Reports</b> shows any dates, child or kind of work. Print it, save it as a PDF, or download a spreadsheet.</p>']
   ]
 };
 const tourKey = () => 'chorepay.tour.' + S.me.id;
-let touring = false, setupAt = 0;
+let setupAt = 0;
 function wizard(head, note, at, of, html, buttons) {
   sheet.innerHTML = `<div class="headbar"><h2 id="own-title" tabindex="-1">${head}</h2>${Kit.talkBtn()}</div><div class="steps"><p class="soft small"><b>${note}</b></p><progress max="${of}" value="${at}" aria-hidden="true"></progress></div>${html}<div class="row wizard-row">${buttons}</div>`;
   submit = null; nameButtons(sheet);
@@ -766,17 +766,17 @@ function wizard(head, note, at, of, html, buttons) {
   sheet.scrollTop = 0; $('#own-title').focus();
 }
 const wbtn = (name, text, id = '', main) => `<button class="btn ${main ? 'main' : ''}" type="button" data-do="${name}" data-id="${id}">${text}</button>`;
+// The kit shows it, one step at a time. However it closes, it counts as seen. The last step offers setup while something is missing.
 function tourCard(i) {
-  const list = TOUR[S.me.admin ? 'admin' : 'child'], last = i === list.length - 1, todo = last && setupLeft().length;
-  wizard(list[i][0], `Card ${i + 1} of ${list.length}`, i + 1, list.length, list[i][1], (i ? wbtn('tour', 'Back', i - 1) : '') + (last ? wbtn('leave', 'Done', '', !todo) + (todo ? wbtn('setup', 'Set up the app', '', true) : '') : wbtn('leave', 'Skip') + wbtn('tour', 'Next', i + 1, true)));
-  touring = true;
+  const mine = tourKey(), todo = setupLeft().length, list = TOUR[S.me.admin ? 'admin' : 'child'];
+  Kit.walk('Show me around', list.map(([head, html], n) => ({ head, html: html + (todo && n === list.length - 1 ? '<button class="btn main" type="button" data-k="finishsetup">Set up the app</button>' : '') })), { at: i, words: 'own', then: () => { if (S) store.set(mine, '1'); } });
 }
 // Opens once for each person on each phone. A new payment always comes first.
 function welcome() {
-  if (!S || party.open || sheet.open) return;
+  if (!S || party.open || sheet.open || Kit.sheet.open) return;
   if (!store.get(tourKey())) tourCard(0);
 }
-sheet.addEventListener('close', () => { if (hearing) Kit.hush(); if (S && !busy && Object.keys(checks).length) { draw(true); sendChecks(); } if (touring && S) store.set(tourKey(), '1'); touring = false; });
+sheet.addEventListener('close', () => { if (hearing) Kit.hush(); if (S && !busy && Object.keys(checks).length) { draw(true); sendChecks(); } });
 party.addEventListener('close', () => setTimeout(welcome, 0));
 
 const workReady = () => S.work.filter(w => w.active && S.rates.some(r => r.workId === w.id));
@@ -817,7 +817,7 @@ const DO = {
   tab: b => b.dataset.tab === 'more' ? moreSheet() : go(b.dataset.tab), refresh: () => refresh(), retry: () => refresh(), all: () => { showAll = true; showResults(); }, close: () => sheet.close(),
   signout: () => confirmSheet('Sign out?', 'You will need your name and code to get back in.', 'Sign out', () => signOut()),
   help: helpSheet, more: moreSheet, later: () => change('reminderDone', {}, () => 'Next reminder: ' + longDay(S.reminder.next) + '.'),
-  tour: b => tourCard(+b.dataset.id || 0), setup: b => { if (touring) store.set(tourKey(), '1'); touring = false; setupStep(b.dataset.id === '' ? Math.max(0, SETUP.findIndex(x => !x.done())) : +b.dataset.id); }, leave,
+  tour: b => tourCard(+b.dataset.id || 0), setup: b => { setupStep(b.dataset.id === '' ? Math.max(0, SETUP.findIndex(x => !x.done())) : +b.dataset.id); }, leave,
   hidesetup: () => { store.set('chorepay.setup', '1'); draw(true); app.querySelector('h1').focus(); },
   invite: async b => { let p = sheet.querySelector('.copied'); if (!p) { p = document.createElement('p'); p.className = 'copied'; p.setAttribute('role', 'status'); b.after(p); }
     const link = location.origin + location.pathname; try { await navigator.clipboard.writeText('Chore Pay: ' + link); p.textContent = 'Copied. Paste it into a message.'; } catch { p.textContent = 'Copying is blocked here. The link is ' + link; } },
@@ -886,11 +886,11 @@ function moreSheet() {
   ${line('talk', 'App requests', 'goideas', n ? n + ' new' : '')}${S.me.admin ? line('news', 'For you to do', 'tasks', todo ? todo + ' waiting' : 'Nothing') : ''}${line('look', 'Colors and text size', 'look', Kit.lookName())}${line('walk', 'Walkthrough', 'gotour')}${Kit.installed() ? '' : line('phone', 'Put it on your phone', 'install')}${line('news', 'What’s new', 'news', VERSION)}${Vote.mark(line('talk', 'Vote on ideas', 'vote'))}${line('apps', 'More of our apps', 'apps')}${line('info', 'About this app', 'credits')}${line('refresh', 'Refresh', 'gorefresh')}${line('out', 'Sign out', 'goout')}</div>`); markFixed($('#ksheet'));
 }
 const then = f => () => { Kit.close(); f(); };
-Object.assign(Kit.ACTIONS, { gosetup: then(() => go('setup')), gopaid: then(() => go('paid')), goideas: then(showIdeas), gotour: then(() => tourCard(0)), gowizard: then(() => setupStep(0)), gorefresh: then(() => refresh()), goout: then(() => DO.signout()) });
+Object.assign(Kit.ACTIONS, { gosetup: then(() => go('setup')), gopaid: then(() => go('paid')), goideas: then(showIdeas), gotour: then(() => tourCard(0)), gowizard: then(() => setupStep(0)), finishsetup: then(() => setupStep(Math.max(0, SETUP.findIndex(x => !x.done())))), gorefresh: then(() => refresh()), goout: then(() => DO.signout()) });
 function helpSheet() {
   const pages = !S ? ['signin'] : S.me.admin ? ['review', 'calendar', 'pay', 'reports', 'setup', 'ideas'] : ['home', 'add', 'calendar', 'work', 'paid', 'ideas'], here = pages.includes(tab) && S ? tab : pages[0];
   const list = [here, ...pages.filter(p => p !== here), ...(S ? ['vote'] : []), 'app', 'privacy'].map((p, i) => [HELP[p][0] + (i || !S ? '' : ' (this screen)'), HELP[p][1]]);
-  Kit.help(list, S ? `<div class="duo"><button class="btn main" type="button" data-k="gotour">Walkthrough</button>${S.me.admin ? '<button class="btn" type="button" data-k="gowizard">Run setup</button>' : ''}</div>` : ''); Kit.allSafe();
+  Kit.help(list, S ? `<div class="duo"><button class="btn main" type="button" data-k="gotour">Show me around</button>${S.me.admin ? '<button class="btn" type="button" data-k="gowizard">Run setup</button>' : ''}</div>` : ''); Kit.allSafe();
 }
 APP.careful = () => S && !S.me.admin ? 'Your parent sees your comment too, with your name, and can answer it. Leave out pay amounts.' : 'Leave out names and pay amounts.';
 // A child's comment also goes to the parent, who can answer it in the app.
@@ -898,7 +898,7 @@ APP.also = async ({ id, kind, comment }) => { if (!S || S.me.admin) return; S = 
 APP.max = 480;
 // Which screen and look, shown on the form first. Never a name, a kind of work or an amount: a pop-up named after one is only "Details".
 APP.context = () => {
-  const l = document.documentElement.dataset, name = id => { const t = $(id)?.textContent.trim(); return FIXED.has(t) ? t : 'Details'; }, over = $('#ksheet').open ? ', ' + name('#sheet-title') : sheet.open ? ', ' + (FIXED.has($('#own-title')?.textContent) || !sheet.querySelector('.wizard-row') ? name('#own-title') : 'Walkthrough') : party.open ? ', Payment surprise' : '';
+  const l = document.documentElement.dataset, name = id => { const t = $(id)?.textContent.trim(); return FIXED.has(t) ? t : 'Details'; }, over = $('#ksheet').open ? ', ' + name('#sheet-title') : sheet.open ? ', ' + (FIXED.has($('#own-title')?.textContent) || !sheet.querySelector('.wizard-row') ? name('#own-title') : 'Setup') : party.open ? ', Payment surprise' : '';
   const screen = S ? `${S.me.admin ? 'Parent' : 'Child'}: ${EXTRA[tab] || (S.me.admin ? ADMIN_TABS : KID_TABS).find(t => t[0] === tab)[1]}` : token ? 'Opening' : 'Signing in';
   return `Screen: ${screen}${over}. Theme: ${Kit.lookName()}, ${Kit.MODES[l.mode]}. Text: ${Kit.TEXTS[l.text]}.${l.contrast === 'high' ? ' High contrast.' : ''}`;
 };

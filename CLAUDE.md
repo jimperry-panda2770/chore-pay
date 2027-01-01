@@ -55,6 +55,8 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 - Major: people have to do something, or it can't be undone. Minor: something new. Patch: a fix.
 
 ## What the app needs to keep
+`npm run check:standards` says which of our shared standards this app doesn't have yet. It only warns. The answers are in `scripts/standards-here.json`. **Only Jim decides that a standard isn't for this app.**
+
 - Children log work, the parent approves and pays it. Nothing is owed before it is approved. Children see only their own.
 - Sign-in with Google or a name and code. After 30 days without opening the app, it asks again.
 - A new payment opens the piggy bank once.
