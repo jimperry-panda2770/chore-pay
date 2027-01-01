@@ -33,12 +33,31 @@ const STARTERS = [
 ];
 const startersFor = name => STARTERS.find(s => s[1].test(name))?.[2] || [];
 // One step each, no blanks, no repeats
-const clean = list => { const seen = new Set(); return list.map(t => String(t).replace(/\s+/g, ' ').trim().slice(0, LONG)).filter(t => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase())).slice(0, MAX); };
+const clean = (list, max = MAX) => { const seen = new Set(); return list.map(t => String(t).replace(/\s+/g, ' ').trim().slice(0, LONG)).filter(t => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase())).slice(0, max); };
+
+/* ---------- Turning pasted words into steps, by simple rules. Nothing leaves the device ---------- */
+// What can stand in front of a step: a dash, a dot, a box to tick, a number or a letter
+const FRONT = /^\s*(?:[-*+•‣◦·–—▪●○■□☐☑✓✔]|\[[ xX]?\]|(?:step\s*)?\(?\d{1,2}(?:[.):](?!\d)|\s+[-–—])|step\s+\d{1,2}\b|\(?[a-z][.)](?=\s))\s*/i;
+const bare = t => { for (let was; was !== t;) { was = t; t = t.replace(FRONT, ''); } t = t.trim().replace(/[\s.;,]+$/, ''); return t && t[0].toUpperCase() + t.slice(1); };
+const cut = (t, by) => t.split(by).map(x => x.trim()).filter(Boolean);
+const sentences = t => cut(t, /(?<=[.!?])(?<!\b(?:Mr|Mrs|Ms|Dr|St|vs|a\.m|p\.m|e\.g|i\.e)\.)\s+(?=\S)/);
+// One line can hold several steps: numbered, as sentences, or with semicolons or commas between them
+function parts(t) {
+  const numbered = cut(t, /(?:^|\s)(?=\(?\d{1,2}[.)]\s+\S)/); if (numbered.length > 1) return numbered;
+  const semi = cut(t, ';'), said = sentences(t); if (semi.length > 1) return semi; if (said.length > 1) return said;
+  const comma = cut(t, /,\s*(?:and then\s+|and\s+|then\s+)?/i); return comma.length > 2 ? comma : [t];
+}
+function split(text) {
+  const lines = String(text).slice(0, 5000).split(/[\r\n\u2028]+/).map(t => t.trim()).filter(t => bare(t)), rows = lines.filter(t => !/:$/.test(t)), one = rows.length === 1;
+  return rows.flatMap(t => one ? parts(t) : t.length > LONG ? sentences(t) : [t]).map(bare).filter(Boolean).flatMap(t => { // too long for one step: carry on in the next, between words
+    const out = []; while (t.length > LONG) { const at = t.lastIndexOf(' ', LONG), n = at > LONG / 2 ? at : LONG; out.push(t.slice(0, n)); t = t.slice(n).trim(); } return [...out, t];
+  }).filter(Boolean);
+}
 
 /* ---------- For parents: writing the steps ---------- */
 const line = (t = '') => `<li><input name="step" maxlength="${LONG}" value="${esc(t)}" autocomplete="off"><span class="stp-b"><button type="button" data-step="up">${svg(UP)}</button><button type="button" data-step="down">${svg(DOWN)}</button><button type="button" data-step="del">${svg(X)}</button></span></li>`;
 const word = n => n ? `Steps (${n})` : 'Steps';
-const editor = list => `<details class="stp-ed"><summary>${word(list.length)}</summary><p class="small soft">Your child checks these off. You can leave them out.</p><ol>${list.map(line).join('')}</ol><p class="small" role="status"></p><div class="stp-a"><button class="btn" type="button" data-step="add">Add a step</button><button class="btn" type="button" data-step="suggest">Suggest steps</button></div></details>`;
+const editor = list => `<details class="stp-ed"><summary>${word(list.length)}</summary><p class="small soft">Your child checks these off. You can leave them out.</p><ol>${list.map(line).join('')}</ol><p class="small" role="status"></p><div class="stp-a"><button class="btn" type="button" data-step="add">Add a step</button><button class="btn" type="button" data-step="suggest">Suggest steps</button><button class="btn" type="button" data-step="paste">Paste a list</button></div></details>`;
 const read = form => clean([...form.querySelectorAll('[name=step]')].map(i => i.value));
 function tidy(ed) {
   const l = [...ed.querySelectorAll('ol > li')];
@@ -48,14 +67,21 @@ function tidy(ed) {
 function fill(ed, list) { // adds what isn't there yet
   const ol = ed.querySelector('ol'), now = [...ol.querySelectorAll('input')]; now.filter(i => !i.value.trim()).forEach(i => i.closest('li').remove());
   const have = clean(now.map(i => i.value)), all = clean([...have, ...list]).slice(have.length); ol.insertAdjacentHTML('beforeend', all.map(line).join('')); tidy(ed);
-  ed.querySelector('[role=status]').textContent = all.length ? `Added ${all.length} step${all.length === 1 ? '' : 's'}. Change anything you like, then save.` : 'Those steps are already here.';
+  const over = clean([...have, ...list], Infinity).length - have.length - all.length;
+  ed.querySelector('[role=status]').textContent = over ? `Added ${all.length}. There’s room for ${MAX} steps, so ${over} ${over === 1 ? 'was' : 'were'} left out.` : all.length ? `Added ${all.length} step${all.length === 1 ? '' : 's'}. Change anything you like, then save.` : 'Those steps are already here.';
 }
+// The box for pasting opens in place of the buttons, and closes once its words are steps
+const pasteBox = `<div class="stp-t"><label>Paste or type your list<textarea rows="6" maxlength="5000" placeholder="One step on each line, or a few sentences"></textarea></label><div class="stp-a"><button class="btn main" type="button" data-step="make">Make steps</button><button class="btn" type="button" data-step="nopaste">Don’t add</button></div></div>`;
+function unpaste(ed) { ed.querySelector('.stp-t')?.remove(); ed.querySelector(':scope > .stp-a').hidden = false; ed.querySelector('[data-step=paste]').focus(); }
 const addLine = (ed, after) => { if (ed.querySelectorAll('ol > li').length >= MAX) return; if (after) after.insertAdjacentHTML('afterend', line()); else ed.querySelector('ol').insertAdjacentHTML('beforeend', line()); tidy(ed); (after ? after.nextElementSibling : ed.querySelector('ol').lastElementChild).querySelector('input').focus(); };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-step]'); if (!b) return; const ed = b.closest('.stp-ed'), li = b.closest('li'), do_ = b.dataset.step;
   if (do_ === 'add') addLine(ed);
   if (do_ === 'del') { const near = li.nextElementSibling || li.previousElementSibling; li.remove(); tidy(ed); (near?.querySelector('input') || ed.querySelector('[data-step=add]')).focus(); }
   if (do_ === 'up' || do_ === 'down') { const to = do_ === 'up' ? li.previousElementSibling : li.nextElementSibling; if (!to) return; do_ === 'up' ? to.before(li) : to.after(li); tidy(ed); (b.disabled ? li.querySelector('button:not(:disabled)') : b).focus(); const n = [...li.parentNode.children].indexOf(li) + 1; ed.querySelector('[role=status]').textContent = `Now step ${n}.`; }
+  if (do_ === 'paste') { ed.querySelector('.stp-p')?.remove(); ed.querySelector('[role=status]').textContent = ''; const row = ed.querySelector(':scope > .stp-a'); row.hidden = true; row.insertAdjacentHTML('beforebegin', pasteBox); ed.querySelector('.stp-t textarea').focus(); }
+  if (do_ === 'nopaste') unpaste(ed);
+  if (do_ === 'make') { const box = ed.querySelector('.stp-t textarea'), l = split(box.value); if (!l.length) { ed.querySelector('[role=status]').textContent = 'Paste or type a list first.'; box.focus(); return; } fill(ed, l); unpaste(ed); }
   if (do_ === 'suggest') {
     const f = ed.closest('form'), name = (f.querySelector('[name=n], [name=name]')?.value || '').trim(), l = startersFor(name); ed.querySelector('.stp-p')?.remove();
     if (l.length) return fill(ed, l);
@@ -66,6 +92,9 @@ document.addEventListener('click', e => {
 });
 // Return adds the next step, instead of saving the whole form
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.name === 'step') { e.preventDefault(); addLine(e.target.closest('.stp-ed'), e.target.closest('li')); } });
+
+// Saving with words still in the box would lose them, so it asks first
+document.addEventListener('submit', e => { const box = e.target.querySelector?.('.stp-t textarea'); if (!box?.value.trim()) return; e.preventDefault(); e.stopImmediatePropagation(); const ed = box.closest('.stp-ed'); ed.open = true; ed.querySelector('[role=status]').textContent = 'Tap Make steps first, or Don’t add. Then save.'; box.focus(); }, true);
 
 /* ---------- For children: checking them off. A step is { text, done, again } ---------- */
 const fresh = list => (list || []).map(text => ({ text, done: false, again: false }));
@@ -81,5 +110,5 @@ const show = list => { if (!list.length) return ''; const left = list.filter(s =
 const pick = list => list.length ? `<fieldset class="stp"><legend>Steps to do again</legend>${list.map(s => `<label class="check"><input type="checkbox" name="again" value="${esc(s.text)}"><span>${esc(s.text)}</span></label>`).join('')}</fieldset>` : '';
 const sendBack = (list, again) => list.map(s => again.includes(s.text) ? { text: s.text, done: false, again: true } : s);
 
-self.Steps = { MAX, LONG, startersFor, clean, editor, tidy: root => root.querySelectorAll('.stp-ed').forEach(tidy), read, fresh, tick, count, brief, boxes, ticked, show, pick, sendBack, AGAIN_NOTE: 'Please do the marked steps again.' };
+self.Steps = { MAX, LONG, startersFor, clean, split, editor, tidy: root => root.querySelectorAll('.stp-ed').forEach(tidy), read, fresh, tick, count, brief, boxes, ticked, show, pick, sendBack, AGAIN_NOTE: 'Please do the marked steps again.' };
 }

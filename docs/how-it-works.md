@@ -86,3 +86,10 @@ A new version downloads in the background and waits for **Update now**. A downlo
 - The policy lets in Google's sign-in button, and the inline styles it needs.
 - It is a family's own app: search engines are asked to stay away, and there is no share button.
 - `steps.js` is the same file as in Family Chore Assignments.
+
+## Steps and single chores
+
+- `Steps.split()` turns a pasted list into steps on the phone. Nothing is sent until the parent saves the work, as with typed steps. `tests/unit/steps.test.js` has examples of what it understands.
+- `oneSheet()` shows one assigned chore. **Later must never save, send or reorder anything.** A test compares the family's records before and after.
+- The next chore opens from `change(…, after)`, once the final message has gone. Opened sooner, it would cover the message.
+- The read aloud button beside a chore uses `Kit.speak()`, which refuses voices that aren't on the phone.

@@ -7,6 +7,17 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 7.5.0 were copied from `version.js` when this file was started. Older ones than 4.0.0 weren't written down.
 
+## [7.7.0] - 2026-12-31
+
+### Added
+- **Show one at a time**, on Home with two or more assigned chores. `oneSheet()` shows one, with I did it and Later. Later saves and sends nothing.
+- A read aloud button for each assigned chore. It uses `Kit.speak()`, so only voices on the device.
+- **Paste a list**, in the editor in `steps.js`. `Steps.split()` turns lines, numbers, tick boxes, sentences, semicolons or commas into steps, on the device. They go into the editor to check, and are saved with the form. The same file is in the other chore app.
+- Saving while words are still in the paste box asks to make steps or not add them first.
+
+### Saved data
+- Nothing new is kept or sent, and the family's script doesn't change.
+
 ## [7.6.0] - 2026-12-31
 
 ### Added
