@@ -1,4 +1,4 @@
-/* kit.css: looks for kit.js, working.js and beta.js. Part of the shared kit 2.2.2. NEVER edit it inside an app.
+/* kit.css: looks for kit.js, working.js and beta.js. Part of the shared kit 2.2.3. NEVER edit it inside an app.
    An app gives its own colors in its own styles, on :root. Each has a fallback, the color names in the template's styles.css:
      --kit-bg     behind the sheet      --card      --kit-main    main buttons               --acc
      --kit-ink    words                 --ink       --kit-on      words on main buttons      --accI
@@ -152,6 +152,10 @@ html[data-voice=no] :is([data-do=read], [data-k=read], .needs-voice) { display: 
 #update .up { display: grid; gap: .5rem; padding: calc(.7rem + env(safe-area-inset-top)) 1rem .7rem; background: var(--p); color: var(--i); border-bottom: 4px solid var(--go); box-shadow: 0 4px 14px #0004; }
 #update .up > div { display: flex; flex-wrap: wrap; gap: .5rem; }
 #update .btn { flex: 1 1 auto; width: auto; }
-#ktoast { position: fixed; z-index: 6; pointer-events: none; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100% - 2rem); padding: .7rem 1.1rem; border: 2px solid var(--p); border-radius: 12px; background: var(--i); color: var(--p); font-weight: 600; opacity: 0; visibility: hidden; transition: opacity .2s; }
+#ktoast { position: fixed; z-index: 6; display: flex; align-items: center; gap: .3rem; cursor: pointer; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100% - 2rem); padding: .7rem 1.1rem; border: 2px solid var(--p); border-radius: 12px; background: var(--i); color: var(--p); font-weight: 600; opacity: 0; visibility: hidden; transition: opacity .2s; }
 #ktoast.on { opacity: 1; visibility: visible; }
+#ktoast p { margin: 0; }
+#ktoast button { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin: -.4rem -.7rem -.4rem 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; cursor: pointer; }
+#ktoast button.on { background: var(--p); color: var(--i); }
+#ktoast .now-reading { background: none; color: inherit; outline: none; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { #ktoast { transition: none; } }

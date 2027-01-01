@@ -7,6 +7,17 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 7.5.0 were copied from `version.js` when this file was started. Older ones than 4.0.0 weren't written down.
 
+## [7.7.1] - 2026-12-31
+
+### Fixed
+- Short messages and "Press back again to leave" sit above the buttons at the bottom. `kit.css` and `back.css` load after `styles.css`, so their own place won.
+
+### Changed
+- The shared kit is now 2.2.3. Short messages close with a tap or Escape, and can be read aloud.
+
+### Saved data
+- No change.
+
 ## [7.7.0] - 2026-12-31
 
 ### Added
