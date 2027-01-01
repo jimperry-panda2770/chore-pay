@@ -5,7 +5,7 @@
 self.APP = {
   id: 'chore-pay',
   name: 'Chore Pay',
-  version: '7.7.0',
+  version: '7.7.1',
   url: 'https://jimperry-panda2770.github.io/chore-pay/',
   // The address that receives feedback. It adds feedback and votes, and gives back only the ideas chosen for the voting list.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
@@ -25,6 +25,10 @@ self.APP = {
     { id: 'reinstall-6.1', title: 'Put Chore Pay on each phone again', steps: ['Until now, phones could mix up Chore Pay and Print List. This gives Chore Pay its own place.', 'On each phone, remove the Chore Pay icon. If it asks about deleting data, leave that unticked.', 'Open Chore Pay in Chrome, then use More, Put it on your phone.'] }
   ],
   notes: [
+    { version: '7.7.1', date: 'December 31, 2026', main: 'Short messages no longer cover the buttons at the bottom.', items: [
+      'Messages such as Saved now sit above the buttons at the bottom of the screen.',
+      'Tap a short message to close it, or have it read aloud.'
+    ] },
     { version: '7.7.0', date: 'December 31, 2026', main: 'See one chore at a time, hear just one, and paste a list of steps.', items: [
       'For children: Show one at a time, on Home, gives you one big chore. Tap I did it, or Later for the next one. Later never skips a chore.',
       'For children: the letter A with sound waves beside a chore reads just that chore and its steps.',

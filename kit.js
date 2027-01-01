@@ -6,7 +6,7 @@
    Load version.js and working.js first. qrcode.js is optional. */
 'use strict';
 self.Kit = (() => {
-  const VERSION = '2.2.2';
+  const VERSION = '2.2.3';
   const $ = (selector, within = document) => within.querySelector(selector);
 
   /* ---------- Words that are safe to put into a page ---------- */
@@ -66,7 +66,7 @@ self.Kit = (() => {
   }
   const update = part('update', 'div', true), sheet = part('ksheet', 'dialog'), feed = part('kfeed', 'dialog'), toastBox = part('ktoast', 'div'), sayBox = part('ksay', 'div');
   update.setAttribute('role', 'status'); sheet.setAttribute('aria-labelledby', 'sheet-title'); feed.setAttribute('aria-labelledby', 'kfeed-title');
-  toastBox.setAttribute('role', 'status'); sayBox.className = 'sr'; sayBox.setAttribute('role', 'status'); sayBox.setAttribute('aria-live', 'assertive');
+  toastBox.removeAttribute('role'); toastBox.removeAttribute('aria-live'); toastBox.innerHTML = '<p role="status"></p>'; sayBox.className = 'sr'; sayBox.setAttribute('role', 'status'); sayBox.setAttribute('aria-live', 'assertive');
 
   /* ---------- Messages ---------- */
   // Tells a screen reader something without showing it.
@@ -74,9 +74,16 @@ self.Kit = (() => {
   let toastTimer = 0;
   function toast(text) {
     if (Working.on) { Working.done(text); return; }
-    toastBox.textContent = text; toastBox.className = 'on';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastBox.className = ''; }, 4500);
+    if (!$('button', toastBox) && self.speechSynthesis) toastBox.insertAdjacentHTML('beforeend', `<button type="button" ${MARK}="read" aria-label="Read this message aloud">${icon('aloud')}</button>`);
+    if ($('button.on', toastBox)) hush();
+    $('p', toastBox).textContent = text; toastBox.className = 'on'; toastSoon(4500);
   }
+  // It stays while it's being read, or while its button has the focus.
+  function toastSoon(ms) { clearTimeout(toastTimer); toastTimer = setTimeout(() => { if ($('button.on, button:focus-visible', toastBox)) toastSoon(1000); else toastOff(); }, ms); }
+  function toastOff() { clearTimeout(toastTimer); if ($('button.on', toastBox)) hush(); toastBox.className = ''; }
+  // A tap closes it, and never reaches what is behind it. So does Escape.
+  toastBox.addEventListener('click', event => { if (event.target.closest('button')) return; event.stopPropagation(); toastOff(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && toastBox.className && !$('dialog[open]')) toastOff(); });
 
   /* ---------- Buttons ---------- */
   // <button data-do="name"> runs ACTIONS.name(button, event). Apps add their own names to ACTIONS.
@@ -183,7 +190,7 @@ self.Kit = (() => {
     if (pressed.classList.contains('on') || !ownVoice()) { hush(); return; }
     hush();
     const more = APP.readParts ? `,${APP.readParts}` : '', whole = `[data-read],li,p,label,.nums > div,button.ln${more}`;
-    const run = reading, box = pressed.closest(`dialog,.sheet${APP.readBox ? `,${APP.readBox}` : ''}`) || $('#main') || $('main') || $('#app') || document.body;
+    const run = reading, box = pressed.closest(`dialog,.sheet,#ktoast${APP.readBox ? `,${APP.readBox}` : ''}`) || $('#main') || $('main') || $('#app') || document.body;
     const parts = [...box.querySelectorAll(`h1,h2,h3,summary,dt,dd,small,tr,.line,.big,.alt,${whole}`)].filter(node => (node.offsetParent || node.closest('dialog')) && !node.closest('.foot, [aria-hidden=true]') && !node.parentElement.closest(whole));
     pressed.dataset.label = pressed.getAttribute('aria-label'); pressed.classList.add('on'); pressed.innerHTML = icon('stop'); pressed.setAttribute('aria-label', 'Stop reading');
     let i = 0;
