@@ -268,6 +268,5 @@ html[data-text=large] { font-size: 118%; } html[data-text=xl] { font-size: 136%;
 .rd { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; } .rd.on { background: var(--green); color: var(--on-green); } .rd .ico { width: 1.6rem; height: 1.6rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* A pop-up's name with Feedback beside it, and Feedback in a corner where there is no bar */
 .headbar { display: flex; align-items: center; gap: .5rem; } .headbar h2 { flex: 1; } .corner { margin-left: auto; } .signin .rd svg { width: 1.6rem; height: 1.6rem; margin: 0; } #party .corner { align-self: flex-end; }
-html #ktoast, html #backnote { bottom: calc(var(--nav, 0px) + 1rem + env(safe-area-inset-bottom)); }
 @media (max-width: 360px) { html[data-text=xxl] #kfeed .seg label { padding-inline: 0; font-size: .74em; } html[data-text=xxl] #kfeed .foot .btn { padding-inline: 0; font-size: .85em; } html:root[data-text=xxl] #ksheet .seg.vtabs label { padding-inline: 0; font-size: 4.6vw; } }
 #kfeed .check small { font-weight: 400; }

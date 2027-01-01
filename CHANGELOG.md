@@ -7,6 +7,19 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 7.5.0 were copied from `version.js` when this file was started. Older ones than 4.0.0 weren't written down.
 
+## [7.7.2] - 2027-01-01
+
+### Added
+- `npm run check:standards`, with this app's answers in `scripts/standards-here.json`. It only warns. The workflow and skills use it.
+
+### Changed
+- Shared kit **2.3.1**. The walkthroughs for the parent and for children use `Kit.walk()`. Setup keeps its own window, because people type in it.
+- The kit keeps its short messages above the buttons at the bottom, so the app's own style for that is gone.
+- Feedback from a setup step says Setup. Before, it said Walkthrough.
+
+### Saved data
+- No change. Who has seen the walkthrough is kept under the same names.
+
 ## [7.7.1] - 2026-12-31
 
 ### Fixed
